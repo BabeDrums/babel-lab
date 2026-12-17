@@ -7,13 +7,13 @@
 <title>The Current · Babel Lab</title>
 <link rel="stylesheet" href="../shared/lab.css?v=18">
 <style>
-.current{color:#edf5ff}.current a{color:inherit}.current .back{display:inline-grid;place-items:center;width:44px;height:44px;text-decoration:none;margin-bottom:8px}.back span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #333844;border-radius:50%;font-size:21px}
+.current{color:#edf5ff}.current .specimen-version{margin-inline-start:.55em;color:#96a8be;font:500 12px/1 ui-monospace,monospace;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}.current a{color:inherit}.current .back{display:inline-grid;place-items:center;width:44px;height:44px;text-decoration:none;margin-bottom:8px}.back span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #333844;border-radius:50%;font-size:21px}
 .instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current</h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current<span class="specimen-version">v0.2</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
 <header><span>Standing wave</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
