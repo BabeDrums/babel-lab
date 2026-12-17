@@ -13,7 +13,7 @@
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current<span class="specimen-version">v0.3</span></h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current <span class="specimen-version">v0.4</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
 <header><span>Oscillator</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
@@ -32,7 +32,7 @@
 <select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option></select>
 <button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
 </div>
-<p class="hint">Calls add sharper harmonics. Visits give the signal a deeper tone. Bookings lift the signal for a few days; paid jobs leave a longer glow. Advancing the day cools the wave without erasing totals.</p>
+<p class="hint">Calls bring the crests closer together. Visits thicken the trace and speed it up. Bookings raise the wave evenly; paid jobs brighten its icy halo. Advancing the day cools the wave without erasing totals.</p>
 </div>
 </main>
 <script>
@@ -50,27 +50,25 @@ const soften=(n,k)=>1-Math.exp(-n/k);
 const decay=(ages,half,limit)=>ages.reduce((n,a)=>n+(a<limit?2**(-a/half)*(1-a/limit):0),0);
 let model, day, frame=0, last=0, phase=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
 function metrics(m){
+ const calls=m.reps.filter(rep=>rep==='call').length, visits=m.reps.length-calls;
+ const closeness=calls/(calls+7), weight=visits/(visits+4);
  return {
   lift:soften(decay(m.bookAges,2.2,7),3),
-  glow:soften(decay(m.paidAges,4.0,12),3),
-  base:soften(Math.log1p(m.booked+m.paid),5)
+  glow:soften(decay(m.paidAges,4,12),2.7),
+  base:soften(Math.log1p(m.booked+m.paid),5),
+  cycles:1.55+closeness*2.15, weight,
+  rate:.00052+.0021*weight+.00048*closeness
  };
 }
 function seed(key){const [booked,paid,reps,bookAges,paidAges]=presets[key];day=key==='year'?365:1;model={booked,paid,reps:[...reps],bookAges:[...bookAges],paidAges:[...paidAges]};show()}
 function show(){cache=metrics(model);$('stamp').textContent='Day '+String(day).padStart(2,'0');$('reps').textContent=model.reps.length;$('bookings').textContent=model.booked.toLocaleString();$('paid').textContent=model.paid.toLocaleString();paint(phase)}
 function geometry(m,w,h,t=0,p=metrics(m)){
  const points=new Uint16Array(w);
- const calls=m.reps.filter(rep=>rep==='call').length, visits=m.reps.length-calls;
- const teeth=calls/(calls+5), body=visits/(visits+4);
- const amp=1.0+3.0*p.base+5.5*teeth+8.5*body+13*p.lift;
- const span=2*Math.PI*(2.0+.8*calls/(calls+11)-.28*body);
+ const height=h*(.020+.058*p.base+.165*p.lift);
+ const center=(h-1)/2;
  for(let x=0;x<w;x++){
-  const phase=span*x/(w-1)-t;
-  const fundamental=Math.sin(phase);
-  const harmonics=(Math.sin(phase*2+.40)*.32+Math.sin(phase*3-.58)*.25)*teeth;
-  const sub=Math.sin(phase*.5+.65)*.57*body;
-  const value=amp*(fundamental+harmonics+sub)/(1+.31*teeth+.34*body);
-  points[x]=Math.round(Math.max(2,Math.min(h-3,h*.5-value*h/106)));
+  const theta=2*Math.PI*p.cycles*(x/(w-1)-.5)-t;
+  points[x]=Math.round(center-height*Math.sin(theta));
  }
  return points;
 }
@@ -79,11 +77,12 @@ function paint(t){
  const [w,h]=size;if(!w||!h)return;
  const p=cache, points=geometry(model,w,h,t,p);
  ctx.fillStyle='#09090b';ctx.fillRect(0,0,w,h);
- const widths=[5,3,1];
+ const beam=p.weight*1.55;
+ const widths=[5,3,1].map(n=>Math.round(n+p.glow*2+beam));
  const colors=[
-  'rgba(28,114,235,'+(.065+p.glow*.17)+')',
-  'rgba(47,151,255,'+(.13+p.glow*.30)+')',
-  'rgba(106,195,255,'+(.44+p.glow*.44+p.base*.06)+')'
+  'rgba(22,99,208,'+(.045+p.glow*.23)+')',
+  'rgba(51,133,239,'+(.075+p.glow*.26+p.weight*.06)+')',
+  'rgba(100,197,255,'+(.22+p.glow*.34+p.weight*.18)+')'
  ];
  function line(color,n){
   ctx.fillStyle=color;
@@ -93,7 +92,7 @@ function paint(t){
   }
  }
  widths.forEach((n,i)=>line(colors[i],n));
- line('rgba(205,239,255,'+Math.min(.98,.58+p.glow*.28+Math.min(model.reps.length,8)*.025)+')',0);
+ line('rgba(183,229,255,'+(.56+p.glow*.27+p.weight*.12)+')',Math.floor(beam));
 }
 function resize(){
  const box=canvas.getBoundingClientRect();
@@ -103,7 +102,7 @@ function resize(){
 }
 function loop(now){
  frame=0;if(paused||!visible||document.hidden)return;
- if(now-last>=100){phase=(phase+Math.min(160,now-last)*.00092)%(Math.PI*4);last=now;paint(phase)}
+ if(now-last>=67){phase=(phase+Math.min(125,now-last)*cache.rate)%(Math.PI*2);last=now;paint(phase)}
  start()
 }
 function start(){if(!frame&&!paused&&visible&&!document.hidden)frame=requestAnimationFrame(loop)}
