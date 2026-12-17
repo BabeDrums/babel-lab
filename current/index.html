@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<title>The Current · Babel Lab</title>
+<link rel="stylesheet" href="../shared/lab.css?v=18">
+<style>
+.current{color:#edf5ff}.current a{color:inherit}.current .back{display:inline-grid;place-items:center;width:44px;height:44px;text-decoration:none;margin-bottom:8px}.back span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #333844;border-radius:50%;font-size:21px}
+.instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body><main class="lab-shell current">
+<a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
+<header class="lab-header"><h1>The Current</h1><p>DRIVE experiment · Fictional activity</p></header>
+<section class="instrument" aria-label="Activity waveform">
+<header><span>Signal / Activity</span><span class="stamp" id="stamp">Day 01</span></header>
+<canvas id="wave" aria-hidden="true"></canvas>
+<footer><span>Earlier reps</span><span>Latest</span></footer>
+</section>
+<div class="numbers" aria-live="polite" aria-atomic="true">
+<div><strong id="reps"></strong><small>Reps today</small></div>
+<div><strong id="bookings"></strong><small>Bookings, all time</small></div>
+<div><strong id="paid"></strong><small>Paid jobs, all time</small></div>
+</div>
+<div class="controls">
+<h2>Try an activity</h2>
+<div class="actions" id="acts"><button data-add="call">+ Call</button><button data-add="visit">+ Visit</button><button data-add="booking">+ Booking</button><button data-add="paid">+ Paid job</button></div>
+<div class="actions">
+<label class="sr" for="scenario">Load example</label>
+<select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option></select>
+<button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
+</div>
+<p class="hint">Calls make sharp crests. Visits leave wider swells. Bookings lift the signal for a few days; paid jobs leave a longer glow. Advancing the day cools the wave without erasing totals.</p>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('wave'),ctx=canvas.getContext('2d',{alpha:false});
+const presets={
+ empty:[0,0,[],[],[]],
+ mix:[3,2,['call','visit','call','call','visit'],[0,1],[2]],
+ busy:[0,0,['call','call','visit','call','visit','call','call','visit','call','call','visit'],[],[]],
+ year:[480,362,[],[2,4],[3,6]],
+ hot:[21,14,['visit','call','call','visit','call','visit'],[0,0,1,1,2],[0,0,1,2,3]]
+};
+const soften=(n,k)=>1-Math.exp(-n/k);
+const decay=(ages,half,limit)=>ages.reduce((n,a)=>n+(a<limit?2**(-a/half)*(1-a/limit):0),0);
+let model, day, frame=0, last=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
+function metrics(m){
+ return {
+  lift:soften(decay(m.bookAges,2.2,7),3),
+  glow:soften(decay(m.paidAges,4.0,12),3),
+  base:soften(Math.log1p(m.booked+m.paid),5)
+ };
+}
+function seed(key){const [booked,paid,reps,bookAges,paidAges]=presets[key];day=key==='year'?365:1;model={booked,paid,reps:[...reps],bookAges:[...bookAges],paidAges:[...paidAges]};show()}
+function show(){cache=metrics(model);$('stamp').textContent='Day '+String(day).padStart(2,'0');$('reps').textContent=model.reps.length;$('bookings').textContent=model.booked.toLocaleString();$('paid').textContent=model.paid.toLocaleString();paint(0)}
+function geometry(m,w,h,t=0,p=metrics(m)){
+ const points=new Uint16Array(w), count=m.reps.length;
+ const slots=Math.max(13,count+1);
+ const anchor=evt=>.10+.87*(evt+1)/slots;
+ const power=2.2+p.base*5+p.lift*16;
+ for(let x=0;x<w;x++){
+  let u=x/(w-1), y=Math.sin(u*18.8+.24*t)*power*(.3+.7*Math.sin(u*Math.PI)**1.8)
+   +Math.sin(u*43-.15*t)*p.base*2;
+  for(let i=0;i<count;i++){
+   const visit=m.reps[i]==='visit', gap=.87/slots;
+   const spread=Math.min(visit?.042:.021,gap*(visit?.75:.40));
+   let q=(u-anchor(i))/spread;
+   if(Math.abs(q)<2.5)y+=(visit?18:12)*Math.exp(-q*q*1.7)*Math.cos(q*(visit?2.6:3.7))*(i%3===2?-.86:1);
+  }
+  points[x]=Math.round(Math.max(2,Math.min(h-3,h*.5-y*h/114)));
+ }
+ return points;
+}
+function paint(t){
+ if(!model)return;
+ const [w,h]=size;if(!w||!h)return;
+ const p=cache, points=geometry(model,w,h,t,p);
+ ctx.fillStyle='#09090b';ctx.fillRect(0,0,w,h);
+ const widths=[5,3,1];
+ const colors=[
+  'rgba(28,114,235,'+(.065+p.glow*.17)+')',
+  'rgba(47,151,255,'+(.13+p.glow*.30)+')',
+  'rgba(106,195,255,'+(.44+p.glow*.44+p.base*.06)+')'
+ ];
+ function line(color,n){
+  ctx.fillStyle=color;
+  for(let x=0;x<w;x++){
+   const a=points[x],b=points[Math.max(0,x-1)];
+   ctx.fillRect(x,Math.min(a,b)-n,1,Math.abs(a-b)+1+2*n);
+  }
+ }
+ widths.forEach((n,i)=>line(colors[i],n));
+ line('rgba(205,239,255,'+Math.min(.98,.58+p.glow*.28+Math.min(model.reps.length,8)*.025)+')',0);
+}
+function resize(){
+ const box=canvas.getBoundingClientRect();
+ canvas.width=Math.max(100,Math.round(box.width/1.8));
+ canvas.height=Math.max(85,Math.round(box.height/1.8));
+ size=[canvas.width,canvas.height];paint(0)
+}
+function loop(now){
+ frame=0;if(paused||!visible||document.hidden)return;
+ if(now-last>=125){last=now;paint((Math.floor(now/125)%4096)/8)}
+ start()
+}
+function start(){if(!frame&&!paused&&visible&&!document.hidden)frame=requestAnimationFrame(loop)}
+function button(){const b=$('motion');b.setAttribute('aria-pressed',String(paused));b.textContent=paused?'Resume motion':'Pause motion'}
+$('acts').addEventListener('click',e=>{
+ const kind=e.target.closest('button')?.dataset.add;if(!kind)return;
+ if(kind==='booking'){model.booked++;model.bookAges.push(0)}
+ else if(kind==='paid'){model.paid++;model.paidAges.push(0)}
+ else model.reps.push(kind);
+ show();
+});
+$('next').onclick=()=>{day++;model.reps=[];model.bookAges=model.bookAges.map(a=>a+1).filter(a=>a<7);model.paidAges=model.paidAges.map(a=>a+1).filter(a=>a<12);show()};
+$('scenario').onchange=e=>seed(e.target.value);
+$('motion').onclick=()=>{paused=!paused;button();if(paused){cancelAnimationFrame(frame);frame=0;paint(0)}else start()};
+new ResizeObserver(resize).observe(canvas);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()}).observe(canvas);
+document.addEventListener('visibilitychange',start);
+button();seed('mix');resize();start();
+</script>
+</body></html>
