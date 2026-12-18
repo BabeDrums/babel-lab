@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.19</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.20</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="legends" aria-label="Demo activity">
@@ -90,8 +90,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
       return {
         x: -9-r()*3,
         y: this.height - size,
-        vx: c.speed * (0.77 + r()*0.24) + c.turbulence*10,
-        vy: -c.turbulence*r()*6,
+        vx: c.speed * (.994 + r()*.012),
+        vy: 0,
         age: 0,
         life: (this.width+45)/20,
         size, sizeRoll, luminous,
@@ -165,10 +165,10 @@ let paused=reduced.matches, visible=false, userMotion=false;
               p.x+=nx*a;n.x-=nx*b;
               p.y=Math.min(this.height-p.size,p.y+ny*a);
               n.y=Math.min(this.height-n.size,n.y-ny*b);
-              if(visual)continue;
+              if(visual||pass>0)continue;
               const approach=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
               if(approach<0){
-                const impulse=-approach*.52;
+                const impulse=-approach*.36;
                 p.vx+=nx*impulse;p.vy+=ny*impulse;
                 n.vx-=nx*impulse;n.vy-=ny*impulse;
               }
@@ -183,24 +183,25 @@ let paused=reduced.matches, visible=false, userMotion=false;
     step(dt) {
       const c = this.getConfig();
       this.time += dt;
-      const perSecond = c.discharge * (1 + .16*Math.sin(this.time * 2.1));
+      const perSecond = c.discharge * (1 + .045*Math.sin(this.time * .9));
       this.emissionCarry=Math.min(1.8,this.emissionCarry+perSecond*dt);
       if(this.emissionCarry>=1 && this.particles.length<this.contactLinks.length && this.tryInlet())this.emissionCarry-=1;
 
-      const turbulence = c.turbulence;
       for (const p of this.particles) {
         p.oldX=p.x;p.oldY=p.y;p.age += dt;
-        p.vx += ((c.speed-p.vx)*2 + Math.sin(this.time*3.3-p.x*.13+p.shapeRoll*2)*c.turbulence*51)*dt;
-        p.vy += (63 + Math.sin(p.x*.17-this.time*5)*c.turbulence*17)*dt;
-        p.vy *= Math.pow(.992,dt*60);
+        // A shared, low-frequency velocity field and drag act on every
+        // circle. Nearby circles ride the same swell rather than fight it.
+        const flow = c.speed * (1 + c.turbulence*.065*Math.sin(p.x*.047-this.time*.9));
+        p.vx += (flow-p.vx) * Math.min(1,dt*6.2);
+        p.vy += (29 + Math.sin(p.x*.055-this.time*.92)*c.turbulence*8)*dt;
+        p.vy *= Math.exp(-dt*8.1);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         const floor = this.height - p.size;
         if (p.y > floor) {
           p.y = floor;
           if (p.vy > 2) this.collisions++;
-          p.vy = -Math.abs(p.vy)*(.14+.10*turbulence);
-          p.vx *= .995;
+          p.vy = Math.min(p.vy,0);
         }
       }
 
@@ -216,10 +217,27 @@ let paused=reduced.matches, visible=false, userMotion=false;
 
 function config(){
  const [calls,visits,bookings,paid]=counts;
- return {variedSize,discharge:3+Math.min(calls,18)*.67+Math.min(bookings,6)*3.25,
-   speed:30+Math.min(bookings,7)*2.7,
+ return {variedSize,discharge:2.7+Math.min(calls,18)*.61+Math.min(bookings,6)*2.6,
+   speed:25+Math.min(bookings,7)*2.35,
    turbulence:Math.min(visits,8)*.115,
    foam:.015+Math.min(paid,8)*.087};
+}
+function displayPose(p,d,blend,seconds,floor){
+ const targetX=(p.oldX??p.x)+(p.x-(p.oldX??p.x))*blend;
+ const targetY=(p.oldY??p.y)+(p.y-(p.oldY??p.y))*blend;
+ if(seconds<=0 || p.viewX===undefined){
+   p.viewX=targetX;p.viewY=targetY;
+ }else{
+   // Predict the downstream drift, then gently correct any contact-driven
+   // deviation. Keep the vertical correction even softer to quiet floor chatter.
+   const projected=p.viewX+seconds*p.viewVX;
+   p.viewX=projected+(targetX-projected)*(1-Math.exp(-seconds*13));
+   p.viewY+=(targetY-p.viewY)*(1-Math.exp(-seconds*11));
+ }
+ p.viewVX=(p.viewVX??p.vx)+(p.vx-(p.viewVX??p.vx))*(1-Math.exp(-seconds*9));
+ d.x=p.viewX;
+ d.y=Math.min(floor-p.size,p.viewY);
+ d.size=p.size;
 }
 const sim=new RiverSimulation(config);
 const renderDisks=[];
@@ -230,7 +248,7 @@ function sizeCanvas(){
  const w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
  if(cssWidth===w&&cssHeight===h)return;
  cssWidth=w;cssHeight=h;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
- cx.imageSmoothingEnabled=false;
+ cx.imageSmoothingEnabled=true;
  sim.resize(w/2,h/2);sim.reset();render();
 }
 function circleSprite(diameter,color){
@@ -243,14 +261,12 @@ function circleSprite(diameter,color){
  spriteCache.set(key,sprite);return sprite;
 }
 const deep=['#195170','#247493','#388ba7'], foam=['#69bbce','#9adbe4','#c0ecec'];
-function render(blend=1){
+function render(blend=1,seconds=0){
  cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,canvas.width,canvas.height);
  const live=sim.particles;
  for(let i=0;i<live.length;i++){
    const p=live[i],d=renderDisks[i]||(renderDisks[i]={});
-   d.x=(p.oldX??p.x)+(p.x-(p.oldX??p.x))*blend;
-   d.y=(p.oldY??p.y)+(p.y-(p.oldY??p.y))*blend;
-   d.size=p.size;
+   displayPose(p,d,blend,seconds,sim.height);
  }
  renderDisks.length=live.length;
  // Check the in-between poses too, so interpolation cannot push circles
@@ -271,10 +287,11 @@ new ResizeObserver(sizeCanvas).observe(canvas);
 const step=1/60;
 function tick(now){
  if(!visibleClock)return;
- if(last)carry+=Math.min(.05,(now-last)/1000);
+ const seconds=last?Math.min(.045,(now-last)/1000):1/60;
+ if(last)carry+=seconds;
  last=now;
  while(carry>=step){sim.step(step);carry-=step;}
- render(carry/step);
+ render(carry/step,seconds);
  request=requestAnimationFrame(tick);
 }
 function motion(){
