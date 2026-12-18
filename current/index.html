@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.22</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.23</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <p id="desc">Calls feed the inlet. Visits make swells. Bookings speed up the current. Paid jobs brighten the droplets.</p>
@@ -121,8 +121,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
         p.y=floor-lane*(p.size*2+.35);
         let clear=true;
         for(const n of this.particles){
-          if(n.x>p.x+p.size+n.size+.15)continue;
-          if((p.x-n.x)**2+(p.y-n.y)**2 < (p.size+n.size+.15)**2){clear=false;break;}
+          if(n.x>p.x+p.size+n.size+.33)continue;
+          if((p.x-n.x)**2+(p.y-n.y)**2 < (p.size+n.size+.33)**2){clear=false;break;}
         }
         if(clear){this.particles.push(p);this.inletParticle=null;return true;}
       }
@@ -161,7 +161,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
           for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
             for(let j=heads[p.gx+x+(p.gy+y)*cols];j!==-1;j=links[j]){
               if(j<=i)continue;
-              const n=ps[j],dx=p.x-n.x,dy=p.y-n.y, target=p.size+n.size, rr=dx*dx+dy*dy;
+              const n=ps[j],dx=p.x-n.x,dy=p.y-n.y, target=p.size+n.size+.18, rr=dx*dx+dy*dy;
               if(rr>=target*target)continue;
               const d=Math.sqrt(rr),nx=d>.0001?dx/d:1,ny=d>.0001?dy/d:0;
               const gap=target-d;
@@ -178,13 +178,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
               p.x+=nx*a;n.x-=nx*b;
               p.y=Math.min(this.height-p.size,p.y+ny*a);
               n.y=Math.min(this.height-n.size,n.y-ny*b);
-              if(visual||pass>0)continue;
-              const approach=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
-              if(approach<0){
-                const impulse=-approach*.36;
-                p.vx+=nx*impulse;p.vy+=ny*impulse;
-                n.vx-=nx*impulse;n.vy-=ny*impulse;
-              }
+              // Contacts separate circles without adding a velocity kick.
             }
           }
         }
@@ -217,8 +211,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
         const flow=c.speed*(1+.10*c.swell*lift);
         p.vx += (flow-p.vx) * Math.min(1,dt*6.2);
         const depth=Math.max(0,this.height-p.size-p.y);
-        p.vy += (30 + depth*6.5 - 144*c.swell*lift)*dt;
-        p.vy *= Math.exp(-dt*8.1);
+        p.vy += (30 + depth*6.5 - 150*c.swell*lift)*dt;
+        p.vy *= Math.exp(-dt*12);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         const floor = this.height - p.size;
@@ -242,9 +236,9 @@ let paused=reduced.matches, visible=false, userMotion=false;
 const soft=(n,half)=>n/(half+n);
 function config(){
  const [calls,visits,bookings,paid]=counts;
- // Separate visual roles. The first rep matters; big numbers ease into a
- // bounded range rather than turning the whole canvas into whitewater.
- const callFeed=calls?2.5+7.0*soft(calls,10):0;
+ // Separate visual roles. Keep early calls incremental; only busy days
+ // ease into a bounded range.
+ const callFeed=10.5*soft(calls,23);
  const swell=visits?.62+.34*soft(visits-1,5):0;
  const speed=20+(bookings?12+32*soft(bookings,12):0);
  const foam=paid?.27+.61*soft(paid-1,10):0;
@@ -261,8 +255,8 @@ function displayPose(p,d,blend,seconds,floor){
    // Predict the downstream drift, then gently correct any contact-driven
    // deviation. Keep the vertical correction even softer to quiet floor chatter.
    const projected=p.viewX+seconds*p.viewVX;
-   p.viewX=projected+(targetX-projected)*(1-Math.exp(-seconds*13));
-   p.viewY+=(targetY-p.viewY)*(1-Math.exp(-seconds*11));
+   p.viewX=projected+(targetX-projected)*(1-Math.exp(-seconds*6));
+   p.viewY+=(targetY-p.viewY)*(1-Math.exp(-seconds*5));
  }
  p.viewVX=(p.viewVX??p.vx)+(p.vx-(p.viewVX??p.vx))*(1-Math.exp(-seconds*9));
  d.x=p.viewX;
@@ -303,10 +297,10 @@ function render(blend=1,seconds=0){
  renderDisks.length=live.length;
  // Check the in-between poses too, so interpolation cannot push circles
  // through each other even when both simulated endpoints were clear.
- sim.resolveContacts(3,renderDisks,true);
+ sim.resolveContacts(6,renderDisks,true);
  for(let i=0;i<live.length;i++){
    const p=live[i],d=renderDisks[i];
-   const diameter=Math.round((d.size*4-.5)*ratio),r=diameter/2;
+   const diameter=Math.round((d.size*4-.75)*ratio),r=diameter/2;
    const age=p.age/p.life;
    const light=Math.max(0,Math.min(1,(settings.foam-p.lightRoll)/.085));
    const tone=wetTones[Math.floor(p.heatRoll*3)][Math.round(light*12)];
