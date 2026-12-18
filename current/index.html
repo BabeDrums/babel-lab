@@ -13,7 +13,7 @@
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current <span class="specimen-version">v0.8</span></h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current <span class="specimen-version">v0.9</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
 <header><span id="studyTitle">Harmonograph</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
@@ -34,7 +34,7 @@
 <select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option><option value="random" disabled>Randomized activity</option></select>
 <button id="random">Randomize</button><button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
 </div>
-<p class="hint">Bookings add voices that fade as they cool down. Calls change the spacing or shape; visits drive speed and weight. Paid jobs brighten the halo. Advancing the day cools the wave without erasing totals.</p>
+<p class="hint">In the harmonograph, calls open up the shape, visits move the light, bookings add a blue outline, and paid jobs brighten the leading edge. Advancing the day cools the wave without erasing totals.</p>
 </div>
 </main>
 <script>
@@ -102,21 +102,33 @@ function paint(t){
  const voices=study==='single'?[0]:[-2,-1,1,2,0];
  if(study==='orbit'){
   const cx=(w-1)/2,cy=(h-1)/2;
-  const rX=w*(.397+.047*p.lift+.012*p.base),rY=h*(.15+.13*p.lift+.025*p.base);
-  const modes=[[1,1],[1,2],[2,3],[3,4],[4,5],[3,5],[2,5],[4,7]];
-  const step=Math.min(4,Math.floor((p.calls+2)/3)),[nx,ny]=modes[p.variant?(step+p.variant)%modes.length:step];
-  for(const voice of voices){
-   const strength=voice===0?1:voiceLevel(p,voice);if(strength<.075)continue;
-   const level=voice===0?6:strength>.7?4:strength>.24?3:2,halo=voice===0?radius:p.glow>.44?1:0;
-   const drift=.38*Math.sin(t),off=voice*.24;
+  const open=p.calls/(p.calls+6);
+  const rx=Math.min(cx-5,w*(.375+.028*open+.032*p.lift+.013*p.base));
+  const ry=Math.min(cy-5,h*(.162+.099*p.lift+.024*p.base));
+  // Only low-order figures: an oval, a horizontal figure eight, and a three-lobe loop.
+  // The phase relation remains fixed; the light moves along the figure, not across its symmetry.
+  const families=[[1,Math.PI/2],[2,0],[3,Math.PI/2]];
+  const step=p.calls<2?0:p.calls<7?1:2;
+  const [ny,phaseLock]=families[(step+p.variant)%families.length];
+  const stages=360;
+  const traveled=t/(2*Math.PI);
+  const echo=p.voices>.75?(p.voices>1.5?3:2):0;
+  function draw(grow,level,lights){
    let px,py;
-   for(let j=0;j<=440;j++){
-    const a=2*Math.PI*j/440;
-    const x=Math.round(cx+rX*Math.sin(nx*a+.35+t+off+.42*(p.calls/(p.calls+5))));
-    const y=Math.round(cy+rY*Math.sin(ny*a+.44+t+drift-off));
-    if(j)segment(px,py,x,y,level,halo);px=x;py=y;
+   for(let j=0;j<=stages;j++){
+    const u=j/stages,a=2*Math.PI*u;
+    const x=Math.round(cx+(rx+grow)*Math.sin(a)),y=Math.round(cy+(ry+grow*.55)*Math.sin(ny*a+phaseLock));
+    if(j){
+     const shifted=((u-traveled)%1+1)%1;
+     const pulse=lights&&shifted<.055+.055*p.glow;
+     const wake=lights&&shifted<.155+.075*p.weight;
+     segment(px,py,x,y,pulse?6:wake?5:level,pulse&&p.glow>.6?1:0);
+    }
+    px=x;py=y;
    }
   }
+  if(echo)draw(echo,p.voices>1.25?3:2,false);
+  draw(0,4,true);
  } else {
   for(const voice of voices){
    const strength=voice===0?1:voiceLevel(p,voice);if(strength<.075)continue;
