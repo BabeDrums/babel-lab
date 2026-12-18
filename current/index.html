@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="../shared/lab.css?v=18">
 <style>
 .current{color:#edf5ff}.current .specimen-version{margin-inline-start:.55em;color:#96a8be;font:500 12px/1 ui-monospace,monospace;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}.current a{color:inherit}.current .back{display:inline-grid;place-items:center;width:44px;height:44px;text-decoration:none;margin-bottom:8px}.back span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #333844;border-radius:50%;font-size:21px}
-.instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}@media(max-width:480px){.numbers{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.numbers strong{font-size:clamp(13px,4.2vw,20px)}}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current <span class="specimen-version">v0.5</span></h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current <span class="specimen-version">v0.6</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
-<header><span id="studyTitle">Phase braid</span><span class="stamp" id="stamp">Day 01</span></header>
+<header><span id="studyTitle">Harmonograph</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
 
 </section>
@@ -23,15 +23,16 @@
 <div><strong id="reps"></strong><small>Reps today</small></div>
 <div><strong id="bookings"></strong><small>Bookings, all time</small></div>
 <div><strong id="paid"></strong><small>Paid jobs, all time</small></div>
+<div><strong id="sales"></strong><small>Demo sales, all time</small></div>
 </div>
 <div class="controls">
 <h2>Try an activity</h2>
-<div class="actions"><label class="sr" for="study">Visual study</label><select id="study"><option value="braid">Phase braid</option><option value="orbit">Harmonograph</option><option value="single">Single wave (v0.4)</option></select></div>
+<div class="actions"><label class="sr" for="study">Visual study</label><select id="study"><option value="orbit">Harmonograph</option><option value="braid">Phase braid</option><option value="single">Single wave (v0.4)</option></select></div>
 <div class="actions" id="acts"><button data-add="call">+ Call</button><button data-add="visit">+ Visit</button><button data-add="booking">+ Booking</button><button data-add="paid">+ Paid job</button></div>
 <div class="actions">
 <label class="sr" for="scenario">Load example</label>
-<select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option></select>
-<button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
+<select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option><option value="random" disabled>Randomized activity</option></select>
+<button id="random">Randomize</button><button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
 </div>
 <p class="hint">Bookings add voices that fade as they cool down. Calls change the spacing or shape; visits drive speed and weight. Paid jobs brighten the halo. Advancing the day cools the wave without erasing totals.</p>
 </div>
@@ -49,20 +50,21 @@ const presets={
 };
 const soften=(n,k)=>1-Math.exp(-n/k);
 const decay=(ages,half,limit)=>ages.reduce((n,a)=>n+(a<limit?2**(-a/half)*(1-a/limit):0),0);
-let model, day, study='braid', frame=0, last=0, phase=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
+let model, day, study='orbit', frame=0, last=0, phase=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
 function metrics(m){
- const calls=m.reps.filter(rep=>rep==='call').length, visits=m.reps.length-calls;
+ const callReps=m.reps.filter(rep=>rep==='call').length;
+ const calls=callReps+(m.extraCalls||0), visits=m.reps.length-callReps+(m.extraVisits||0);
  const closeness=calls/(calls+7), weight=visits/(visits+4);
  return {
-  lift:soften(decay(m.bookAges,2.2,7),3), voices:decay(m.bookAges,2.2,7), calls,
-  glow:soften(decay(m.paidAges,4,12),2.7),
+  lift:soften(decay(m.bookAges,2.2,7),3), voices:decay(m.bookAges,2.2,7), calls, variant:m.variant||0,
+  glow:soften(decay(m.paidAges,4,12)*(1+.27*Math.log1p((m.recentSales||0)/800)),2.7),
   base:soften(Math.log1p(m.booked+m.paid),5),
   cycles:1.55+closeness*2.15, weight,
   rate:.00052+.0021*weight+.00048*closeness
  };
 }
-function seed(key){const [booked,paid,reps,bookAges,paidAges]=presets[key];day=key==='year'?365:1;model={booked,paid,reps:[...reps],bookAges:[...bookAges],paidAges:[...paidAges]};show()}
-function show(){cache=metrics(model);$('stamp').textContent='Day '+String(day).padStart(2,'0');$('reps').textContent=model.reps.length;$('bookings').textContent=model.booked.toLocaleString();$('paid').textContent=model.paid.toLocaleString();paint(phase)}
+function seed(key){const [booked,paid,reps,bookAges,paidAges]=presets[key];day=key==='year'?365:1;model={booked,paid,reps:[...reps],bookAges:[...bookAges],paidAges:[...paidAges],sales:paid*220,recentSales:paidAges.length*220};show()}
+function show(){cache=metrics(model);$('stamp').textContent='Day '+String(day).padStart(2,'0');$('reps').textContent=(model.reps.length+(model.extraCalls||0)+(model.extraVisits||0)).toLocaleString('en-US');$('bookings').textContent=model.booked.toLocaleString();$('paid').textContent=model.paid.toLocaleString();$('sales').textContent='$'+model.sales.toLocaleString('en-US');paint(phase)}
 function geometry(m,w,h,t=0,p=metrics(m),offset=0,detune=0){
  const points=new Uint16Array(w);
  const height=h*(.020+.058*p.base+.165*p.lift);
@@ -105,8 +107,11 @@ function paint(t){
 }
 function voiceLevel(p,voice){return Math.max(0,Math.min(1,Math.abs(voice)===1?p.voices*1.5:(p.voices-1.13)*.83))}
 function drawOrbit(w,h,t,p){
- const cx=(w-1)/2, cy=(h-1)/2, rX=w*(.23+.09*p.lift+.045*p.base),rY=h*(.23+.10*p.lift+.045*p.base);
- const modes=[[1,1],[2,1],[3,2],[4,3],[5,4]], [nx,ny]=modes[Math.min(4,Math.floor((p.calls+2)/3))];
+ const cx=(w-1)/2, cy=(h-1)/2;
+ const rX=w*(.397+.049*p.lift+.013*p.base),rY=h*(.15+.13*p.lift+.025*p.base);
+ const modes=[[1,1],[1,2],[2,3],[3,4],[4,5],[3,5],[2,5],[4,7]];
+ const step=Math.min(4,Math.floor((p.calls+2)/3));
+ const [nx,ny]=modes[p.variant?(step+p.variant)%modes.length:step];
  for(const voice of [-2,-1,2,1,0]){
   const strength=voice===0?1:voiceLevel(p,voice);if(strength<.025)continue;
   const path=new Path2D();
@@ -139,12 +144,28 @@ function button(){const b=$('motion');b.setAttribute('aria-pressed',String(pause
 $('acts').addEventListener('click',e=>{
  const kind=e.target.closest('button')?.dataset.add;if(!kind)return;
  if(kind==='booking'){model.booked++;model.bookAges.push(0)}
- else if(kind==='paid'){model.paid++;model.paidAges.push(0)}
+ else if(kind==='paid'){model.paid++;model.paidAges.push(0);model.sales+=220;model.recentSales+=220}
  else model.reps.push(kind);
  show();
 });
-$('next').onclick=()=>{day++;model.reps=[];model.bookAges=model.bookAges.map(a=>a+1).filter(a=>a<7);model.paidAges=model.paidAges.map(a=>a+1).filter(a=>a<12);show()};
-$('scenario').onchange=e=>seed(e.target.value);
+$('next').onclick=()=>{day++;model.reps=[];model.extraCalls=0;model.extraVisits=0;model.recentSales*=.72;model.bookAges=model.bookAges.map(a=>a+1).filter(a=>a<7);model.paidAges=model.paidAges.map(a=>a+1).filter(a=>a<12);show()};
+const coin=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const drawInt=(lo,hi)=>lo+Math.floor(coin()*(hi-lo+1));
+function shuffle(){
+ const rare=coin(), maximum=rare<.16?9:rare<.4?4:2;
+ const scale=(power=maximum)=>Math.floor(10**(coin()*power))-1;
+ const booked=coin()<.16?0:scale(),paid=Math.min(booked,coin()<.14?0:scale());
+ const avg=rare<.16?drawInt(70,1900):drawInt(80,470);
+ const sales=paid*avg;
+ const ages=(count,limit)=>Array.from({length:Math.min(count,drawInt(0,16))},()=>drawInt(0,limit));
+ const bookAges=ages(booked,7),paidAges=ages(paid,12);
+ day=drawInt(1,rare<.16?7300:1500);
+ model={booked,paid,sales,recentSales:Math.min(sales,paidAges.length*avg),reps:[],extraCalls:coin()<.22?0:scale(Math.min(maximum,6)),extraVisits:coin()<.22?0:scale(Math.min(maximum,5)),bookAges,paidAges,variant:drawInt(1,7)};
+ phase=coin()*Math.PI*2;
+ $('scenario').value='random';show()
+}
+$('random').onclick=shuffle;
+$('scenario').onchange=e=>{if(e.target.value!=='random')seed(e.target.value)};
 $('study').onchange=e=>{study=e.target.value;$('studyTitle').textContent=e.target.selectedOptions[0].textContent;paint(phase)};
 $('motion').onclick=()=>{paused=!paused;button();if(paused){cancelAnimationFrame(frame);frame=0;paint(phase)}else start()};
 new ResizeObserver(resize).observe(canvas);
