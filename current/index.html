@@ -5,13 +5,13 @@
 <meta name="theme-color" content="#000000">
 <title>The Current · Lab</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#000;color:#faf6ee;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:660px;margin:auto;padding:24px 16px 36px}a{color:#adb5ba;text-decoration:none}header{margin:24px 0 18px}h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.06em;line-height:1.1;margin:0}h1 span{font:12px ui-monospace,monospace;color:#adb5ba;margin-left:9px;letter-spacing:0}.eyebrow,.framecap{font:10px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#adb5ba}.eyebrow{margin:0 0 8px}.controls,.presets{display:grid;gap:6px}.controls,.presets{grid-template-columns:repeat(4,minmax(0,1fr))}button{font:inherit;font-size:13px;font-weight:650;color:#ece9e1;background:#17191b;border:1px solid #373b3f;border-radius:7px;min-height:44px;padding:6px 3px;cursor:pointer}button:hover{background:#212528}button:focus-visible,a:focus-visible{outline:2px solid #f4c680;outline-offset:2px}button[aria-selected=true],button[aria-pressed=true]{background:#252a2d;border-color:#78828a;color:#fff}.motionbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}.motionbar button{padding:0 12px}.water{display:block;width:100%;margin:0;min-height:142px;height:clamp(142px,36vw,232px)}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.lead{min-block-size:calc(100svh - 16px);display:flex;flex-direction:column}.reveal{margin-top:auto;align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;font-size:13px}#demo{padding-bottom:16px}#water{scroll-margin-block-end:0}.legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 16px}.legend{display:flex;min-width:0;flex-direction:column;border-left:1px solid #404447;padding-left:8px}.legend strong{font:19px ui-monospace,monospace}.legend span{font:12px/1.35 system-ui,sans-serif;color:#adb5ba}.actions{display:grid;gap:10px}p#desc{margin:0 0 16px;font-size:13px;color:#bbc0c2}.sub{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#adb5ba;text-transform:uppercase;margin:10px 0 0}@media(max-width:345px){main{padding-inline:12px}button{font-size:12px}.legend span{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#faf6ee;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:660px;margin:auto;padding:24px 16px 36px}a{color:#adb5ba;text-decoration:none}header{margin:24px 0 18px}h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.06em;line-height:1.1;margin:0}h1 span{font:12px ui-monospace,monospace;color:#adb5ba;margin-left:9px;letter-spacing:0}.eyebrow,.framecap{font:10px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#adb5ba}.eyebrow{margin:0 0 8px}.controls,.presets{display:grid;gap:6px}.controls,.presets{grid-template-columns:repeat(4,minmax(0,1fr))}button{font:inherit;font-size:13px;font-weight:650;color:#ece9e1;background:#17191b;border:1px solid #373b3f;border-radius:7px;min-height:44px;padding:6px 3px;cursor:pointer}button:hover{background:#212528}button:focus-visible,a:focus-visible{outline:2px solid #f4c680;outline-offset:2px}button[aria-selected=true],button[aria-pressed=true]{background:#252a2d;border-color:#78828a;color:#fff}.motionbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}.motionbar button{padding:0 9px}.demobuttons{display:flex;gap:6px;flex-shrink:0}.water{display:block;width:100%;margin:0;min-height:142px;height:clamp(142px,36vw,232px)}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.lead{min-block-size:calc(100svh - 16px);display:flex;flex-direction:column}.reveal{margin-top:auto;align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;font-size:13px}#demo{padding-bottom:16px}#water{scroll-margin-block-end:0}.legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 16px}.legend{display:flex;min-width:0;flex-direction:column;border-left:1px solid #404447;padding-left:8px}.legend strong{font:19px ui-monospace,monospace}.legend span{font:12px/1.35 system-ui,sans-serif;color:#adb5ba}.actions{display:grid;gap:10px}p#desc{margin:0 0 16px;font-size:13px;color:#bbc0c2}.sub{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#adb5ba;text-transform:uppercase;margin:10px 0 0}@media(max-width:345px){main{padding-inline:12px}button{font-size:12px}.legend span{font-size:11px}}
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.16</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.17</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
-<div class="motionbar"><p class="eyebrow">Fictional activity</p><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
+<div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="legends" aria-label="Demo activity">
 <div class="legend"><strong id="calls">0</strong><span>Calls</span></div>
 <div class="legend"><strong id="visits">0</strong><span>Visits</span></div>
@@ -35,7 +35,7 @@ const $=s=>document.querySelector(s);
 const days={quiet:[0,0,0,0],reps:[14,7,0,0],mixed:[6,2,1,1],wins:[12,5,4,3]};
 const keys=['calls','visits','bookings','paid'];
 const ground=[56,144,45,155,31,169];
-let counts=[...days.mixed], preset='mixed', timer=null;
+let counts=[...days.mixed], preset='mixed', variedSize=false, timer=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches, visible=false, userMotion=false;
 // Adapted from Fire Lab's FireSimulation: same emission carry, particle creation,
@@ -68,6 +68,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.randomState = 26711;
       this.outflow = 0;
       this.collisions = 0;
+      this.contacts = 0;
     }
     random() {
       this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
@@ -80,7 +81,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
     }
     makeParticle() {
       const c = this.getConfig(), r = ()=>this.random();
-      const size = (5.3 + r() * 6.2) / 4;
+      const sizeRoll = r();
+      const size = this.radiusFor(sizeRoll);
       const luminous = r() < c.foam;
       return {
         x: -4-r()*3,
@@ -89,38 +91,63 @@ let paused=reduced.matches, visible=false, userMotion=false;
         vy: -c.turbulence*r()*6,
         age: 0,
         life: (this.width+45)/20,
-        size, luminous,
+        size, sizeRoll, luminous,
         shapeRoll: r(),
         heatRoll: r()
       };
     }
-    pressure(dt) {
-      const bins = new Map(), span=6, stride=256;
-      for (const p of this.particles) {
-        p.gx=Math.floor(p.x/span); p.gy=Math.floor(p.y/span);
-        const key=p.gx+stride*p.gy;
-        if(!bins.has(key)) bins.set(key,[]);
-        bins.get(key).push(p);
+    radiusFor(roll) {
+      return (this.getConfig().variedSize ? 5.3+6.2*roll : 8)/4;
+    }
+
+    resizeSprites() {
+      for(const p of this.particles) {
+        const before=p.size;
+        p.size=this.radiusFor(p.sizeRoll);
+        p.y=Math.min(this.height-p.size,p.y+before-p.size);
       }
-      for (let i=0;i<this.particles.length;i++) {
-        const p=this.particles[i]; p.order=i;
-      }
-      for (const p of this.particles) {
-        for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++){
-          const near=bins.get(p.gx+x+stride*(p.gy+y));
-          if(!near)continue;
-          for(const n of near){
-            if(n.order<=p.order)continue;
-            const dx=p.x-n.x,dy=p.y-n.y,rr=dx*dx+dy*dy;
-            const separation=.78*(p.size+n.size);
-            if(rr<.004 || rr>=(separation+.8)**2) continue;
-            const d=Math.sqrt(rr), pressure=Math.max(0,separation-d)*55*dt;
-            const mix=.13*(1-d/(separation+.8));
-            const fx=dx/d*pressure+(n.vx-p.vx)*mix;
-            const fy=dy/d*pressure+(n.vy-p.vy)*mix;
-            p.vx+=fx;n.vx-=fx;p.vy+=fy;n.vy-=fy;
+      this.resolveContacts(8);
+    }
+
+    resolveContacts(iterations=5) {
+      const span=7,stride=2048;
+      for(let pass=0;pass<iterations;pass++){
+        const bins=new Map();
+        for(let i=0;i<this.particles.length;i++){
+          const p=this.particles[i];p.order=i;
+          p.gx=Math.floor(p.x/span);p.gy=Math.floor(p.y/span);
+          const key=p.gx+stride*p.gy;
+          const list=bins.get(key);
+          if(list)list.push(p);else bins.set(key,[p]);
+        }
+        let pairs=0;
+        for(const p of this.particles){
+          for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+            const near=bins.get(p.gx+x+stride*(p.gy+y));
+            if(!near)continue;
+            for(const n of near){
+              if(n.order<=p.order)continue;
+              const dx=p.x-n.x,dy=p.y-n.y, target=p.size+n.size, rr=dx*dx+dy*dy;
+              if(rr>=target*target)continue;
+              const d=Math.sqrt(rr), nx=d>.0001?dx/d:1, ny=d>.0001?dy/d:0;
+              const gap=target-d;
+              if(gap<.028)continue;
+              pairs++;
+              const need=gap*.85/2;
+              p.x+=nx*need;n.x-=nx*need;
+              p.y=Math.min(this.height-p.size,p.y+ny*need);
+              n.y=Math.min(this.height-n.size,n.y-ny*need);
+              const approaching=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
+              if(approaching<0){
+                const impulse=-approaching*.54;
+                p.vx+=nx*impulse;p.vy+=ny*impulse;
+                n.vx-=nx*impulse;n.vy-=ny*impulse;
+              }
+            }
           }
         }
+        if(pass===0)this.contacts+=pairs;
+        if(!pairs)break;
       }
     }
 
@@ -132,7 +159,6 @@ let paused=reduced.matches, visible=false, userMotion=false;
       const spawnCount = Math.min(24, Math.floor(this.emissionCarry));
       this.emissionCarry -= spawnCount;
       for (let i = 0; i < spawnCount && this.particles.length < 520; i++) this.particles.push(this.makeParticle());
-      this.pressure(dt);
 
       const turbulence = c.turbulence;
       for (const p of this.particles) {
@@ -151,6 +177,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
         }
       }
 
+      this.resolveContacts();
       this.particles = this.particles.filter(p => {
         if (p.x > this.width + 5) { this.outflow++; return false; }
         return p.age < p.life;
@@ -160,7 +187,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
 
 function config(){
  const [calls,visits,bookings,paid]=counts;
- return {discharge:5+Math.min(calls,18)*1.55+Math.min(bookings,6)*7.5,
+ return {variedSize,discharge:5+Math.min(calls,18)*1.55+Math.min(bookings,6)*7.5,
    speed:34+Math.min(bookings,7)*3.2,
    turbulence:Math.min(visits,8)*.115,
    foam:.015+Math.min(paid,8)*.087};
@@ -173,28 +200,21 @@ function sizeCanvas(){
  canvas.width=w;canvas.height=h;
  sim.resize(w/2,h/2);sim.reset();render();
 }
-// Fire Lab's mixed particle silhouettes, rasterized one sprite at a time.
+// Draw each circular collider as an individual pixel sprite.
 function drawSprite(p){
  const radius=p.size*2, cx0=Math.round(p.x*2),cy=Math.min(Math.round(p.y*2),Math.floor(canvas.height-radius));
- const shape=p.shapeRoll<.31?'circle':p.shapeRoll<.65?'diamond':'square';
  const palette=p.luminous?['#77c5d5','#a4e0e7','#caf0ec']:['#155171','#237ca0','#3ea4bb'];
  const age=Math.min(1,p.age/p.life);
  const level=Math.floor(p.heatRoll*palette.length);
  cx.fillStyle=palette[Math.max(0,level-(age>.64?1:0))];
  cx.globalAlpha=age>.8?.64:age>.45?.78:.94;
- if(shape==='square'){
-   const size=Math.round(radius*2);
-   cx.fillRect(Math.round(cx0-size/2),Math.round(cy-size/2),size,size);
- }else{
-   const n=Math.ceil(radius);
-   for(let y=-n;y<n;y++){
-     const height=Math.abs(y+.5);
-     if(height>=radius)continue;
-     const dx=shape==='circle'?Math.sqrt(radius*radius-height*height):radius-height;
-     const half=Math.max(.5,dx);
-     const lo=Math.round(cx0-half), hi=Math.round(cx0+half);
-     cx.fillRect(lo,cy+y,Math.max(1,hi-lo),1);
-   }
+ const n=Math.ceil(radius);
+ for(let y=-n;y<n;y++){
+   const height=Math.abs(y+.5);
+   if(height>=radius)continue;
+   const dx=Math.sqrt(radius*radius-height*height);
+   const lo=Math.round(cx0-dx),hi=Math.round(cx0+dx);
+   cx.fillRect(lo,cy+y,Math.max(1,hi-lo),1);
  }
 }
 function render(){
@@ -218,6 +238,11 @@ function sync(){
 }
 document.querySelectorAll('[data-add]').forEach(t=>t.onclick=()=>{const i=keys.indexOf(t.dataset.add);counts[i]++;preset='';if(paused||!visible)sim.reset();sync()});
 document.querySelectorAll('[data-day]').forEach(t=>t.onclick=()=>{preset=t.dataset.day;counts=[...days[preset]];sim.reset();sync()});
+$('#size-mode').onclick=()=>{
+ variedSize=!variedSize;
+ $('#size-mode').setAttribute('aria-pressed',String(variedSize));
+ sim.resizeSprites();render();
+};
 $('#motion').onclick=()=>{userMotion=true;paused=!paused;motion()};
 reduced.addEventListener('change',e=>{if(!userMotion){paused=e.matches;motion()}});
 document.addEventListener('visibilitychange',motion);
