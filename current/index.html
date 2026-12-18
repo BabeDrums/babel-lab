@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="../shared/lab.css?v=18">
 <style>
 .current{color:#edf5ff}.current .specimen-version{margin-inline-start:.55em;color:#96a8be;font:500 12px/1 ui-monospace,monospace;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}.current a{color:inherit}.current .back{display:inline-grid;place-items:center;width:44px;height:44px;text-decoration:none;margin-bottom:8px}.back span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #333844;border-radius:50%;font-size:21px}
-.instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}@media(max-width:480px){.numbers{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.numbers strong{font-size:clamp(13px,4.2vw,20px)}}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.instrument{position:relative;margin:20px 0 0;border-block:1px solid #222b37;background:#09090b}.instrument header,.instrument footer{display:flex;justify-content:space-between;gap:12px;padding:14px 0;color:#a1b0c3;font:11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}.instrument canvas{width:100%;height:clamp(160px,40vw,230px);display:block;image-rendering:crisp-edges;image-rendering:pixelated}.instrument footer{border-top:1px solid #1d2530}.stamp{color:#86caff;text-align:right}.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:17px 0;border-bottom:1px solid #222b37}.numbers div{min-width:0}.numbers strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}@media(max-width:480px){.numbers{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.numbers strong{font-size:clamp(13px,4.2vw,20px)}}.numbers small{display:block;color:#a1b0c3;font-size:12px}.controls{padding-top:20px}.controls h2{font-size:14px;margin:0 0 10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.actions button,.actions select{font:inherit;font-size:13px;color:#deeafb;background:#131821;border:1px solid #273547;border-radius:9px;min-height:44px;padding:7px 11px}.actions button:hover{border-color:#78caff}.actions button:focus-visible,.actions select:focus-visible{outline:2px solid #8ad7ff;outline-offset:2px}.hint{font-size:13px;color:#a1b0c3;line-height:1.55}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current <span class="specimen-version">v0.7</span></h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current <span class="specimen-version">v0.8</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
 <header><span id="studyTitle">Harmonograph</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
@@ -78,56 +78,62 @@ function geometry(m,w,h,t=0,p=metrics(m),offset=0,detune=0){
 function paint(t){
  if(!model)return;
  const [w,h]=size;if(!w||!h)return;
- const p=cache, points=geometry(model,w,h,t,p);
- ctx.fillStyle='#09090b';ctx.fillRect(0,0,w,h);
- if(study==='orbit'){drawOrbit(w,h,t,p);return}
- const beam=p.weight*.9;
- const widths=[3,2,1].map(n=>Math.round(n+p.glow+beam));
- const colors=[
-  'rgba(22,99,208,'+(.045+p.glow*.23)+')',
-  'rgba(51,133,239,'+(.075+p.glow*.26+p.weight*.06)+')',
-  'rgba(100,197,255,'+(.22+p.glow*.34+p.weight*.18)+')'
- ];
- function line(color,n,trace=points){
-  ctx.fillStyle=color;
-  for(let x=0;x<w;x++){
-   const a=trace[x],b=trace[Math.max(0,x-1)];
-   ctx.fillRect(x,Math.min(a,b)-n,1,Math.abs(a-b)+1+2*n);
+ const p=cache, pixels=new Uint8Array(w*h);
+ function dot(x,y,level){
+  if(level>0&&x>=0&&y>=0&&x<w&&y<h){
+   const i=x+w*y;if(level>pixels[i])pixels[i]=level
   }
  }
- if(study==='braid')for(const voice of [-2,-1,1,2]){
-  const strength=voiceLevel(p,voice);if(strength<.025)continue;
-  const d=voice*(.29+.07*Math.cos(t));
-  const trace=geometry(model,w,h,t,p,voice*(.63+.16*Math.sin(t)),d);
-  line('rgba(26,120,237,'+(strength*(.17+.13*p.glow))+')',2,trace);
-  line('rgba(117,203,255,'+(strength*(.58+.23*p.glow))+')',0,trace);
+ function brush(x,y,level,halo){
+  dot(x,y,level);
+  for(let j=-halo;j<=halo;j++)for(let i=-halo;i<=halo;i++){
+   const d=Math.abs(i)+Math.abs(j);if(d>0&&d<=halo)dot(x+i,y+j,Math.max(1,level-d-1))
+  }
  }
- widths.forEach((n,i)=>line(colors[i],n));
- line('rgba(183,229,255,'+(.56+p.glow*.27+p.weight*.12)+')',Math.floor(beam));
+ function segment(x0,y0,x1,y1,level,halo){
+  const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;
+  let err=dx+dy;
+  for(;;){
+   brush(x0,y0,level,halo);if(x0===x1&&y0===y1)break;
+   const e=2*err;if(e>=dy){err+=dy;x0+=sx}if(e<=dx){err+=dx;y0+=sy}
+  }
+ }
+ const radius=p.glow>.55?3:p.glow>.16||p.weight>.50?2:1;
+ const voices=study==='single'?[0]:[-2,-1,1,2,0];
+ if(study==='orbit'){
+  const cx=(w-1)/2,cy=(h-1)/2;
+  const rX=w*(.397+.047*p.lift+.012*p.base),rY=h*(.15+.13*p.lift+.025*p.base);
+  const modes=[[1,1],[1,2],[2,3],[3,4],[4,5],[3,5],[2,5],[4,7]];
+  const step=Math.min(4,Math.floor((p.calls+2)/3)),[nx,ny]=modes[p.variant?(step+p.variant)%modes.length:step];
+  for(const voice of voices){
+   const strength=voice===0?1:voiceLevel(p,voice);if(strength<.075)continue;
+   const level=voice===0?6:strength>.7?4:strength>.24?3:2,halo=voice===0?radius:p.glow>.44?1:0;
+   const drift=.38*Math.sin(t),off=voice*.24;
+   let px,py;
+   for(let j=0;j<=440;j++){
+    const a=2*Math.PI*j/440;
+    const x=Math.round(cx+rX*Math.sin(nx*a+.35+t+off+.42*(p.calls/(p.calls+5))));
+    const y=Math.round(cy+rY*Math.sin(ny*a+.44+t+drift-off));
+    if(j)segment(px,py,x,y,level,halo);px=x;py=y;
+   }
+  }
+ } else {
+  for(const voice of voices){
+   const strength=voice===0?1:voiceLevel(p,voice);if(strength<.075)continue;
+   const level=voice===0?6:strength>.7?4:strength>.24?3:2,halo=voice===0?radius:p.glow>.44?1:0;
+   const trace=geometry(model,w,h,t,p,voice*(.63+.16*Math.sin(t)),voice*(.29+.07*Math.cos(t)));
+   for(let x=1;x<w;x++)segment(x-1,trace[x-1],x,trace[x],level,halo);
+  }
+ }
+ const q=p.glow, weight=p.weight;
+ const palette=[[9,9,11],[10,30+18*q,54+27*q],[15,55+24*q,96+40*q],[29,86+26*q,142+35*q],[54,121+22*q,195+26*q],[103,174+30*q,230],[158+38*q+20*weight,212+20*q+10*weight,250]];
+ const image=ctx.createImageData(w,h);
+ for(let i=0;i<pixels.length;i++){
+  const rgb=palette[pixels[i]],z=i*4;image.data[z]=rgb[0];image.data[z+1]=rgb[1];image.data[z+2]=rgb[2];image.data[z+3]=255;
+ }
+ ctx.putImageData(image,0,0);
 }
 function voiceLevel(p,voice){return Math.max(0,Math.min(1,Math.abs(voice)===1?p.voices*1.5:(p.voices-1.13)*.83))}
-function drawOrbit(w,h,t,p){
- const cx=(w-1)/2, cy=(h-1)/2;
- const rX=w*(.397+.049*p.lift+.013*p.base),rY=h*(.15+.13*p.lift+.025*p.base);
- const modes=[[1,1],[1,2],[2,3],[3,4],[4,5],[3,5],[2,5],[4,7]];
- const step=Math.min(4,Math.floor((p.calls+2)/3));
- const [nx,ny]=modes[p.variant?(step+p.variant)%modes.length:step];
- for(const voice of [-2,-1,2,1,0]){
-  const strength=voice===0?1:voiceLevel(p,voice);if(strength<.025)continue;
-  const path=new Path2D();
-  for(let j=0;j<=440;j++){
-   const a=2*Math.PI*j/440, drift=.38*Math.sin(t), off=voice*.24;
-   const x=cx+rX*Math.sin(nx*a+.35+t+off+.42*(p.calls/(p.calls+5)));
-   const y=cy+rY*Math.sin(ny*a+.44+t+drift-off);
-   if(j===0)path.moveTo(x,y);else path.lineTo(x,y)
-  }
-  ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(32,131,245,'+(strength*(.12+.22*p.glow))+')';
-  ctx.lineWidth=voice===0?2.4+2.65*p.glow:1.5+1.65*p.glow;ctx.stroke(path);
-  ctx.lineWidth=voice===0?.9+.45*p.weight:.59;
-  ctx.strokeStyle='rgba(151,219,255,'+(strength*(voice===0?.84:.49))+')';ctx.stroke(path);
- }
-}
 function resize(){
  const box=canvas.getBoundingClientRect();
  canvas.width=Math.max(1,Math.round(box.width/3.2));
