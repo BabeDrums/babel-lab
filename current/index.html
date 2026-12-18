@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.18</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.19</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="legends" aria-label="Demo activity">
@@ -71,6 +71,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.contacts = 0;
       this.contactHeads = new Int32Array(0);
       this.contactLinks = new Int32Array(260);
+      this.inletParticle = null;
     }
     random() {
       this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
@@ -87,7 +88,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       const size = this.radiusFor(sizeRoll);
       const luminous = r() < c.foam;
       return {
-        x: -4-r()*3,
+        x: -9-r()*3,
         y: this.height - size,
         vx: c.speed * (0.77 + r()*0.24) + c.turbulence*10,
         vy: -c.turbulence*r()*6,
@@ -98,24 +99,41 @@ let paused=reduced.matches, visible=false, userMotion=false;
         heatRoll: r()
       };
     }
+    tryInlet() {
+      const p=this.inletParticle || (this.inletParticle=this.makeParticle());
+      const floor=this.height-p.size;
+      // Feed into the lowest clear pocket. Cap upstream pressure instead of
+      // inserting two circles at the same coordinates.
+      for(let lane=0;lane<3;lane++){
+        p.y=floor-lane*(p.size*2+.35);
+        let clear=true;
+        for(const n of this.particles){
+          if(n.x>p.x+p.size+n.size+.15)continue;
+          if((p.x-n.x)**2+(p.y-n.y)**2 < (p.size+n.size+.15)**2){clear=false;break;}
+        }
+        if(clear){this.particles.push(p);this.inletParticle=null;return true;}
+      }
+      return false;
+    }
     radiusFor(roll) {
       return (this.getConfig().variedSize ? 10+8*roll : 14)/4;
     }
 
     resizeSprites() {
+      this.inletParticle=null;
       for(const p of this.particles) {
         const before=p.size;
         p.size=this.radiusFor(p.sizeRoll);
         p.y=Math.min(this.height-p.size,p.y+before-p.size);
       }
-      this.resolveContacts(6);
+      this.resolveContacts(10);
       for(const p of this.particles){p.oldX=p.x;p.oldY=p.y;}
     }
 
-    resolveContacts(iterations=4) {
+    resolveContacts(iterations=8, ps=this.particles, visual=false) {
       const span=10,cols=Math.ceil(this.width/span)+6,rows=Math.ceil(this.height/span)+4;
       if(this.contactHeads.length!==cols*rows)this.contactHeads=new Int32Array(cols*rows);
-      const heads=this.contactHeads,links=this.contactLinks, ps=this.particles;
+      const heads=this.contactHeads,links=this.contactLinks;
       for(let pass=0;pass<iterations;pass++){
         heads.fill(-1);
         for(let i=0;i<ps.length;i++){
@@ -124,7 +142,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
           p.gy=Math.max(1,Math.min(rows-2,Math.floor(p.y/span)+2));
           const slot=p.gx+p.gy*cols;links[i]=heads[slot];heads[slot]=i;
         }
-        let pairs=0;
+        let pairs=0,largest=0;
         for(let i=0;i<ps.length;i++){
           const p=ps[i];
           for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
@@ -134,12 +152,20 @@ let paused=reduced.matches, visible=false, userMotion=false;
               if(rr>=target*target)continue;
               const d=Math.sqrt(rr),nx=d>.0001?dx/d:1,ny=d>.0001?dy/d:0;
               const gap=target-d;
-              if(gap<.06)continue;
-              pairs++;
-              const need=gap*.42;
-              p.x+=nx*need;n.x-=nx*need;
-              p.y=Math.min(this.height-p.size,p.y+ny*need);
-              n.y=Math.min(this.height-n.size,n.y-ny*need);
+              if(gap<.025)continue;
+              pairs++;largest=Math.max(largest,gap);
+              const correction=gap*.97+.015;
+              let a=correction*.5,b=correction-a;
+              // A floor contact can only move in allowed directions; give
+              // the blocked part of its correction to the other circle.
+              const maxA=ny>0?(this.height-p.size-p.y)/ny:Infinity;
+              const maxB=ny<0?(this.height-n.size-n.y)/-ny:Infinity;
+              if(a>maxA){b+=a-maxA;a=maxA;}
+              if(b>maxB){a+=b-maxB;b=maxB;}
+              p.x+=nx*a;n.x-=nx*b;
+              p.y=Math.min(this.height-p.size,p.y+ny*a);
+              n.y=Math.min(this.height-n.size,n.y-ny*b);
+              if(visual)continue;
               const approach=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
               if(approach<0){
                 const impulse=-approach*.52;
@@ -149,8 +175,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
             }
           }
         }
-        if(pass===0)this.contacts+=pairs;
-        if(!pairs)break;
+        if(!visual && pass===0)this.contacts+=pairs;
+        if(!pairs || (visual ? largest<.19 : pass>=3&&largest<.14))break;
       }
     }
 
@@ -158,10 +184,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
       const c = this.getConfig();
       this.time += dt;
       const perSecond = c.discharge * (1 + .16*Math.sin(this.time * 2.1));
-      this.emissionCarry += perSecond * dt;
-      const spawnCount = Math.min(24, Math.floor(this.emissionCarry));
-      this.emissionCarry -= spawnCount;
-      for (let i = 0; i < spawnCount && this.particles.length < this.contactLinks.length; i++) this.particles.push(this.makeParticle());
+      this.emissionCarry=Math.min(1.8,this.emissionCarry+perSecond*dt);
+      if(this.emissionCarry>=1 && this.particles.length<this.contactLinks.length && this.tryInlet())this.emissionCarry-=1;
 
       const turbulence = c.turbulence;
       for (const p of this.particles) {
@@ -198,6 +222,7 @@ function config(){
    foam:.015+Math.min(paid,8)*.087};
 }
 const sim=new RiverSimulation(config);
+const renderDisks=[];
 const spriteCache=new Map(), ratio=Math.min(2,window.devicePixelRatio||1);
 let cssWidth=0,cssHeight=0, visibleClock=false;
 function sizeCanvas(){
@@ -220,14 +245,24 @@ function circleSprite(diameter,color){
 const deep=['#195170','#247493','#388ba7'], foam=['#69bbce','#9adbe4','#c0ecec'];
 function render(blend=1){
  cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,canvas.width,canvas.height);
- for(const p of sim.particles){
-   const x=p.oldX===undefined?p.x:p.oldX+(p.x-p.oldX)*blend;
-   const y=p.oldY===undefined?p.y:p.oldY+(p.y-p.oldY)*blend;
-   const diameter=Math.round(p.size*4*ratio), r=diameter/2;
-   const age=p.age/p.life, palette=p.luminous?foam:deep;
-   const tone=palette[Math.max(0,Math.floor(p.heatRoll*3)-(age>.68?1:0))];
-   cx.globalAlpha=age>.85?.74:.94;
-   cx.drawImage(circleSprite(diameter,tone),Math.round(x*2*ratio-r),Math.min(Math.round(y*2*ratio-r),canvas.height-diameter));
+ const live=sim.particles;
+ for(let i=0;i<live.length;i++){
+   const p=live[i],d=renderDisks[i]||(renderDisks[i]={});
+   d.x=(p.oldX??p.x)+(p.x-(p.oldX??p.x))*blend;
+   d.y=(p.oldY??p.y)+(p.y-(p.oldY??p.y))*blend;
+   d.size=p.size;
+ }
+ renderDisks.length=live.length;
+ // Check the in-between poses too, so interpolation cannot push circles
+ // through each other even when both simulated endpoints were clear.
+ sim.resolveContacts(3,renderDisks,true);
+ for(let i=0;i<live.length;i++){
+   const p=live[i],d=renderDisks[i];
+   const diameter=Math.round((d.size*4-.5)*ratio),r=diameter/2;
+   const age=p.age/p.life,palette=p.luminous?foam:deep;
+   const tone=palette[Math.floor(p.heatRoll*3)];
+   cx.globalAlpha=p.luminous?.99:.94 + .04*(1-age);
+   cx.drawImage(circleSprite(diameter,tone),d.x*2*ratio-r,Math.min(d.y*2*ratio-r,canvas.height-diameter));
  }
  cx.globalAlpha=1;
 }
