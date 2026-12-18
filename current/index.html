@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.21</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.22</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <p id="desc">Calls feed the inlet. Visits make swells. Bookings speed up the current. Paid jobs brighten the droplets.</p>
@@ -53,6 +53,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
   class RiverSimulation {
     constructor(getConfig) {
       this.getConfig = getConfig;
+      this.live = getConfig();
       this.particles = [];
       this.emissionCarry = 0;
       this.time = 0;
@@ -70,12 +71,14 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.particles = [];
       this.emissionCarry = 0;
       this.time = 0;
+      this.live = this.getConfig();
       this.initRiver();
       this.seedWarmStart();
     }
 
     initRiver() {
       this.randomState = 26711;
+      this.wavePhase = 0;
       this.outflow = 0;
       this.collisions = 0;
       this.contacts = 0;
@@ -93,7 +96,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       for (let i = 0; i < time * 60; i++) this.step(1/60);
     }
     makeParticle() {
-      const c = this.getConfig(), r = ()=>this.random();
+      const c = this.live, r = ()=>this.random();
       const sizeRoll = r();
       const size = this.radiusFor(sizeRoll);
       const lightRoll = r();
@@ -191,11 +194,16 @@ let paused=reduced.matches, visible=false, userMotion=false;
     }
 
     step(dt) {
-      const c = this.getConfig();
+      const goal=this.getConfig(), c=this.live;
+      c.variedSize=goal.variedSize;
+      for(const key of ['speed','discharge','swell','waveRate','foam']){
+        c[key]+=(goal[key]-c[key])*(1-Math.exp(-dt*(key==='discharge'?4.8:3.4)));
+      }
       this.time += dt;
+      this.wavePhase=(this.wavePhase+dt*c.waveRate)%(2*Math.PI);
       // A visit sends coherent packets through the left inlet; the crest
       // travels with the water rather than shaking individual circles.
-      const crest=Math.pow(Math.max(0,Math.cos(this.time*c.waveRate)),2);
+      const crest=Math.pow(Math.max(0,Math.cos(this.wavePhase)),2);
       const perSecond = c.discharge * (1 + c.swell*.72*(crest-.25));
       this.emissionCarry=Math.min(1.8,this.emissionCarry+perSecond*dt);
       if(this.emissionCarry>=1 && this.particles.length<this.contactLinks.length && this.tryInlet())this.emissionCarry-=1;
@@ -204,7 +212,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
         p.oldX=p.x;p.oldY=p.y;p.age += dt;
         // A shared, low-frequency velocity field and drag act on every
         // circle. Nearby circles ride the same swell rather than fight it.
-        const phase=(this.time-(p.x+9)/c.speed)*c.waveRate;
+        const phase=this.wavePhase-(p.x+9)*c.waveRate/c.speed;
         const lift=Math.pow(Math.max(0,Math.cos(phase)),2);
         const flow=c.speed*(1+.10*c.swell*lift);
         p.vx += (flow-p.vx) * Math.min(1,dt*6.2);
@@ -282,10 +290,12 @@ function circleSprite(diameter,color){
  ctx.fillStyle=color;ctx.beginPath();ctx.arc(r,r,r-.13,0,2*Math.PI);ctx.fill();
  spriteCache.set(key,sprite);return sprite;
 }
-const deep=['#195170','#247493','#388ba7'], foam=['#69bbce','#9adbe4','#c0ecec'];
+const baseColors=[[25,81,112],[36,116,147],[56,139,167]], foamColors=[[105,187,206],[154,219,228],[192,236,236]];
+const wetTones=baseColors.map((rgb,i)=>Array.from({length:13},(_,step)=>
+ 'rgb('+rgb.map((v,j)=>Math.round(v+(foamColors[i][j]-v)*step/12)).join(',')+')'));
 function render(blend=1,seconds=0){
  cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,canvas.width,canvas.height);
- const live=sim.particles, settings=config();
+ const live=sim.particles, settings=sim.live;
  for(let i=0;i<live.length;i++){
    const p=live[i],d=renderDisks[i]||(renderDisks[i]={});
    displayPose(p,d,blend,seconds,sim.height);
@@ -297,10 +307,10 @@ function render(blend=1,seconds=0){
  for(let i=0;i<live.length;i++){
    const p=live[i],d=renderDisks[i];
    const diameter=Math.round((d.size*4-.5)*ratio),r=diameter/2;
-   const age=p.age/p.life, luminous=p.lightRoll<settings.foam;
-   const palette=luminous?foam:deep;
-   const tone=palette[Math.floor(p.heatRoll*3)];
-   cx.globalAlpha=luminous?.99:.94 + .04*(1-age);
+   const age=p.age/p.life;
+   const light=Math.max(0,Math.min(1,(settings.foam-p.lightRoll)/.085));
+   const tone=wetTones[Math.floor(p.heatRoll*3)][Math.round(light*12)];
+   cx.globalAlpha=.94+.04*(1-age)+.01*light;
    cx.drawImage(circleSprite(diameter,tone),d.x*2*ratio-r,Math.min(d.y*2*ratio-r,canvas.height-diameter));
  }
  cx.globalAlpha=1;
@@ -333,16 +343,19 @@ function sync(){
  });
  try{sessionStorage.setItem(demoKey,JSON.stringify({counts,preset}));}catch{}
  document.querySelectorAll('[data-day]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.day===preset)));
- render();
+}
+function activityChanged(){
+ // Changing counts never clears particles, rewinds the clock or pre-fills
+ // the river in motion. Only the static reduced-motion preview is re-sampled.
+ if(reduced.matches&&!userMotion){sim.reset();render();}
+ sync();
 }
 document.querySelectorAll('[data-add]').forEach(t=>t.onclick=()=>{
- const i=keys.indexOf(t.dataset.add),quiet=counts.every(n=>n===0);
+ const i=keys.indexOf(t.dataset.add);
  counts[i]=Math.min(Number.MAX_SAFE_INTEGER,counts[i]+1);preset='';
- // A first rep starts a visible stream immediately, even on a still frame.
- if(quiet||paused||!visible)sim.reset();
- sync();
+ activityChanged();
 });
-document.querySelectorAll('[data-day]').forEach(t=>t.onclick=()=>{preset=t.dataset.day;counts=[...days[preset]];sim.reset();sync()});
+document.querySelectorAll('[data-day]').forEach(t=>t.onclick=()=>{preset=t.dataset.day;counts=[...days[preset]];activityChanged()});
 $('#size-mode').onclick=()=>{
  variedSize=!variedSize;
  $('#size-mode').setAttribute('aria-pressed',String(variedSize));
