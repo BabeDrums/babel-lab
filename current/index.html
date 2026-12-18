@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.17</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.18</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><div class="demobuttons"><button id="size-mode" type="button" aria-pressed="false">Varied size</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="legends" aria-label="Demo activity">
@@ -35,7 +35,7 @@ const $=s=>document.querySelector(s);
 const days={quiet:[0,0,0,0],reps:[14,7,0,0],mixed:[6,2,1,1],wins:[12,5,4,3]};
 const keys=['calls','visits','bookings','paid'];
 const ground=[56,144,45,155,31,169];
-let counts=[...days.mixed], preset='mixed', variedSize=false, timer=null;
+let counts=[...days.mixed], preset='mixed', variedSize=false, request=0, last=0, carry=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches, visible=false, userMotion=false;
 // Adapted from Fire Lab's FireSimulation: same emission carry, particle creation,
@@ -69,6 +69,8 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.outflow = 0;
       this.collisions = 0;
       this.contacts = 0;
+      this.contactHeads = new Int32Array(0);
+      this.contactLinks = new Int32Array(260);
     }
     random() {
       this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
@@ -97,7 +99,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       };
     }
     radiusFor(roll) {
-      return (this.getConfig().variedSize ? 5.3+6.2*roll : 8)/4;
+      return (this.getConfig().variedSize ? 10+8*roll : 14)/4;
     }
 
     resizeSprites() {
@@ -106,40 +108,41 @@ let paused=reduced.matches, visible=false, userMotion=false;
         p.size=this.radiusFor(p.sizeRoll);
         p.y=Math.min(this.height-p.size,p.y+before-p.size);
       }
-      this.resolveContacts(8);
+      this.resolveContacts(6);
+      for(const p of this.particles){p.oldX=p.x;p.oldY=p.y;}
     }
 
-    resolveContacts(iterations=5) {
-      const span=7,stride=2048;
+    resolveContacts(iterations=4) {
+      const span=10,cols=Math.ceil(this.width/span)+6,rows=Math.ceil(this.height/span)+4;
+      if(this.contactHeads.length!==cols*rows)this.contactHeads=new Int32Array(cols*rows);
+      const heads=this.contactHeads,links=this.contactLinks, ps=this.particles;
       for(let pass=0;pass<iterations;pass++){
-        const bins=new Map();
-        for(let i=0;i<this.particles.length;i++){
-          const p=this.particles[i];p.order=i;
-          p.gx=Math.floor(p.x/span);p.gy=Math.floor(p.y/span);
-          const key=p.gx+stride*p.gy;
-          const list=bins.get(key);
-          if(list)list.push(p);else bins.set(key,[p]);
+        heads.fill(-1);
+        for(let i=0;i<ps.length;i++){
+          const p=ps[i];
+          p.gx=Math.max(1,Math.min(cols-2,Math.floor(p.x/span)+3));
+          p.gy=Math.max(1,Math.min(rows-2,Math.floor(p.y/span)+2));
+          const slot=p.gx+p.gy*cols;links[i]=heads[slot];heads[slot]=i;
         }
         let pairs=0;
-        for(const p of this.particles){
+        for(let i=0;i<ps.length;i++){
+          const p=ps[i];
           for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
-            const near=bins.get(p.gx+x+stride*(p.gy+y));
-            if(!near)continue;
-            for(const n of near){
-              if(n.order<=p.order)continue;
-              const dx=p.x-n.x,dy=p.y-n.y, target=p.size+n.size, rr=dx*dx+dy*dy;
+            for(let j=heads[p.gx+x+(p.gy+y)*cols];j!==-1;j=links[j]){
+              if(j<=i)continue;
+              const n=ps[j],dx=p.x-n.x,dy=p.y-n.y, target=p.size+n.size, rr=dx*dx+dy*dy;
               if(rr>=target*target)continue;
-              const d=Math.sqrt(rr), nx=d>.0001?dx/d:1, ny=d>.0001?dy/d:0;
+              const d=Math.sqrt(rr),nx=d>.0001?dx/d:1,ny=d>.0001?dy/d:0;
               const gap=target-d;
-              if(gap<.028)continue;
+              if(gap<.06)continue;
               pairs++;
-              const need=gap*.85/2;
+              const need=gap*.42;
               p.x+=nx*need;n.x-=nx*need;
               p.y=Math.min(this.height-p.size,p.y+ny*need);
               n.y=Math.min(this.height-n.size,n.y-ny*need);
-              const approaching=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
-              if(approaching<0){
-                const impulse=-approaching*.54;
+              const approach=(p.vx-n.vx)*nx+(p.vy-n.vy)*ny;
+              if(approach<0){
+                const impulse=-approach*.52;
                 p.vx+=nx*impulse;p.vy+=ny*impulse;
                 n.vx-=nx*impulse;n.vy-=ny*impulse;
               }
@@ -158,12 +161,12 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.emissionCarry += perSecond * dt;
       const spawnCount = Math.min(24, Math.floor(this.emissionCarry));
       this.emissionCarry -= spawnCount;
-      for (let i = 0; i < spawnCount && this.particles.length < 520; i++) this.particles.push(this.makeParticle());
+      for (let i = 0; i < spawnCount && this.particles.length < this.contactLinks.length; i++) this.particles.push(this.makeParticle());
 
       const turbulence = c.turbulence;
       for (const p of this.particles) {
-        p.age += dt;
-        p.vx += ((c.speed-p.vx)*2 + Math.sin(this.time*3.3-p.x*.13+p.shapeRoll*2)*c.turbulence*76)*dt;
+        p.oldX=p.x;p.oldY=p.y;p.age += dt;
+        p.vx += ((c.speed-p.vx)*2 + Math.sin(this.time*3.3-p.x*.13+p.shapeRoll*2)*c.turbulence*51)*dt;
         p.vy += (63 + Math.sin(p.x*.17-this.time*5)*c.turbulence*17)*dt;
         p.vy *= Math.pow(.992,dt*60);
         p.x += p.vx * dt;
@@ -178,57 +181,74 @@ let paused=reduced.matches, visible=false, userMotion=false;
       }
 
       this.resolveContacts();
-      this.particles = this.particles.filter(p => {
-        if (p.x > this.width + 5) { this.outflow++; return false; }
-        return p.age < p.life;
-      });
+      let keep=0;
+      for(const p of this.particles){
+        if(p.x>this.width+8){this.outflow++;continue;}
+        if(p.age<p.life)this.particles[keep++]=p;
+      }
+      this.particles.length=keep;
     }
   }
 
 function config(){
  const [calls,visits,bookings,paid]=counts;
- return {variedSize,discharge:5+Math.min(calls,18)*1.55+Math.min(bookings,6)*7.5,
-   speed:34+Math.min(bookings,7)*3.2,
+ return {variedSize,discharge:3+Math.min(calls,18)*.67+Math.min(bookings,6)*3.25,
+   speed:30+Math.min(bookings,7)*2.7,
    turbulence:Math.min(visits,8)*.115,
    foam:.015+Math.min(paid,8)*.087};
 }
 const sim=new RiverSimulation(config);
+const spriteCache=new Map(), ratio=Math.min(2,window.devicePixelRatio||1);
+let cssWidth=0,cssHeight=0, visibleClock=false;
 function sizeCanvas(){
  const rect=canvas.getBoundingClientRect();
  const w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
- if(canvas.width===w&&canvas.height===h&&sim.width===w/2&&sim.height===h/2)return;
- canvas.width=w;canvas.height=h;
+ if(cssWidth===w&&cssHeight===h)return;
+ cssWidth=w;cssHeight=h;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ cx.imageSmoothingEnabled=false;
  sim.resize(w/2,h/2);sim.reset();render();
 }
-// Draw each circular collider as an individual pixel sprite.
-function drawSprite(p){
- const radius=p.size*2, cx0=Math.round(p.x*2),cy=Math.min(Math.round(p.y*2),Math.floor(canvas.height-radius));
- const palette=p.luminous?['#77c5d5','#a4e0e7','#caf0ec']:['#155171','#237ca0','#3ea4bb'];
- const age=Math.min(1,p.age/p.life);
- const level=Math.floor(p.heatRoll*palette.length);
- cx.fillStyle=palette[Math.max(0,level-(age>.64?1:0))];
- cx.globalAlpha=age>.8?.64:age>.45?.78:.94;
- const n=Math.ceil(radius);
- for(let y=-n;y<n;y++){
-   const height=Math.abs(y+.5);
-   if(height>=radius)continue;
-   const dx=Math.sqrt(radius*radius-height*height);
-   const lo=Math.round(cx0-dx),hi=Math.round(cx0+dx);
-   cx.fillRect(lo,cy+y,Math.max(1,hi-lo),1);
- }
+function circleSprite(diameter,color){
+ const key=color+':'+diameter;
+ let sprite=spriteCache.get(key);
+ if(sprite)return sprite;
+ sprite=document.createElement('canvas');sprite.width=sprite.height=diameter;
+ const ctx=sprite.getContext('2d'),r=diameter/2;
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(r,r,r-.13,0,2*Math.PI);ctx.fill();
+ spriteCache.set(key,sprite);return sprite;
 }
-function render(){
+const deep=['#195170','#247493','#388ba7'], foam=['#69bbce','#9adbe4','#c0ecec'];
+function render(blend=1){
  cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,canvas.width,canvas.height);
- for(const p of sim.particles)drawSprite(p);
+ for(const p of sim.particles){
+   const x=p.oldX===undefined?p.x:p.oldX+(p.x-p.oldX)*blend;
+   const y=p.oldY===undefined?p.y:p.oldY+(p.y-p.oldY)*blend;
+   const diameter=Math.round(p.size*4*ratio), r=diameter/2;
+   const age=p.age/p.life, palette=p.luminous?foam:deep;
+   const tone=palette[Math.max(0,Math.floor(p.heatRoll*3)-(age>.68?1:0))];
+   cx.globalAlpha=age>.85?.74:.94;
+   cx.drawImage(circleSprite(diameter,tone),Math.round(x*2*ratio-r),Math.min(Math.round(y*2*ratio-r),canvas.height-diameter));
+ }
  cx.globalAlpha=1;
 }
 sizeCanvas();
 new ResizeObserver(sizeCanvas).observe(canvas);
+const step=1/60;
+function tick(now){
+ if(!visibleClock)return;
+ if(last)carry+=Math.min(.05,(now-last)/1000);
+ last=now;
+ while(carry>=step){sim.step(step);carry-=step;}
+ render(carry/step);
+ request=requestAnimationFrame(tick);
+}
 function motion(){
  const button=$('#motion');button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));
  const run=!paused&&visible&&!document.hidden;
- if(run&&timer===null)timer=setInterval(()=>{for(let j=0;j<2;j++)sim.step(1/60);render()},33);
- if(!run&&timer!==null){clearInterval(timer);timer=null;}
+ if(run===visibleClock)return;
+ visibleClock=run;last=0;carry=0;
+ if(run)request=requestAnimationFrame(tick);
+ else {cancelAnimationFrame(request);request=0;render();}
 }
 function sync(){
  canvas.setAttribute('aria-label','Simulated water flowing against the bottom edge from left to right, with '+counts.map((n,i)=>n+' '+['calls','visits','bookings','paid jobs'][i]).join(', '));
