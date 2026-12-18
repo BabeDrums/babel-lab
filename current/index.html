@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.13</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.14</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
 <div class="legends" aria-label="Demo activity">
@@ -18,7 +18,7 @@
 <div class="legend"><strong id="bookings">0</strong><span>Bookings</span></div>
 <div class="legend"><strong id="paid">0</strong><span>Paid jobs</span></div>
 </div>
-<p id="desc">Calls flicker. Visits send wakes. Bookings quicken the flow. Paid jobs leave a longer shimmer.</p>
+<p id="desc">Calls feed droplets. Visits add curls. Bookings send fuller surges. Paid jobs add bright foam that carries farther.</p>
 <div class="actions">
 <div class="controls" aria-label="Add demo activity"><button data-add="calls">+ Call</button><button data-add="visits">+ Visit</button><button data-add="bookings">+ Booking</button><button data-add="paid">+ Paid job</button></div>
 <p class="sub">Try a day</p>
@@ -27,7 +27,7 @@
 </section>
 <a class="reveal" href="#water">Water ↓</a>
 </main>
-<footer id="water" class="water" aria-label="Water"><canvas width="240" height="76" role="img" aria-label="Pixel-art water"></canvas></footer>
+<footer id="water" class="water" aria-label="Water"><canvas width="180" height="58" role="img" aria-label="Pixel-art water"></canvas></footer>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'), cx=canvas.getContext('2d',{alpha:false});
@@ -35,74 +35,88 @@ const $=s=>document.querySelector(s);
 const days={quiet:[0,0,0,0],reps:[14,7,0,0],mixed:[6,2,1,1],wins:[12,5,4,3]};
 const keys=['calls','visits','bookings','paid'];
 const ground=[56,144,45,155,31,169];
-let counts=[...days.mixed], preset='mixed', frame=0, timer=null;
+let counts=[...days.mixed], preset='mixed', travel=0, timer=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches, visible=false, userMotion=false;
 function box(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
-const W=canvas.width, H=canvas.height;
-const cycle=W+28;
+// Each packet starts off the left edge and disperses as it travels.
+const W=canvas.width, H=canvas.height, cycle=W+38;
+const palettes={
+ drift:['','#0a2534','#104253','#21708a','#498fa2'],
+ drop:['','#0c3041','#17556b','#3285a0','#8ac9d6'],
+ curl:['','#0e3446','#1b5c70','#4697ac','#a9dbe0'],
+ surge:['','#092c40','#124d67','#287f9b','#64b7cc'],
+ foam:['','#123b4b','#286a7d','#70b6c4','#d0f0eb']
+};
+// Sprite masks are sampled on a pixel grid, never blurred or stroked.
+const masks={
+ drift:['0011000','1122210','0123311','0001100'],
+ drop:['000110000','001223100','122333210','001121110'],
+ curl:['0001110000','0012343100','0123113310','1232000121','0122100000','0001100000'],
+ surge:['000000111000000','000112223210000','001223334321100','112233433322210','001222233322110','000112221111000','000001100000000'],
+ foam:['000011000000','001233410000','123344322110','011112331000','000001110000']
+};
+function rand(n){
+ const a=Math.imul(n+41,0x45d9f3b);return ((a^(a>>>16))>>>0)/4294967296;
+}
+function sprite(kind,x,y,s,age,seed){
+ const mask=masks[kind], palette=palettes[kind];
+ const scale=s>0.65?2:1;
+ const stretch=age>.48?2:1;
+ const w=mask[0].length*stretch+scale-1, h=mask.length+scale-1;
+ const darken=age>.83?2:age>.66?1:0;
+ for(let row=0;row<mask.length;row++)for(let col=0;col<mask[row].length;col++){
+   const tone=Number(mask[row][col]);
+   if(!tone || (age>.7&&tone===1&&rand(seed+row*17+col*37)<(age-.7)*2.3)) continue;
+   const shade=Math.max(1,tone-darken);
+   box(x+col*stretch-w/2,y+row-h/2+(age>.52?Math.floor(col/5):0),stretch+scale-1,scale,palette[shade]);
+ }
+}
+const groups=[
+ {kind:'drift',seed:12,lanes:5},
+ {kind:'drop',seed:39,lanes:9},
+ {kind:'curl',seed:77,lanes:4},
+ {kind:'surge',seed:109,lanes:4},
+ {kind:'foam',seed:163,lanes:5}
+];
 function river(){
- const [calls,visits,bookings,paid]=counts;
- const pace=1+Math.min(bookings,4);
  box(0,0,W,H,'#000000');
- function surface(x){
-   return Math.round(17 + 20 * (1-Math.exp(-x/66)) + 2*Math.sin(x/12-frame*Math.PI*2/cycle));
- }
- // One body of water, with stepped bands and a visible edge against black.
- for(let x=0;x<W;x++){
-   const y=surface(x), veer=Math.floor(2*Math.sin(x/21-frame*Math.PI*4/cycle));
-   box(x,y,1,H-y,'#07161e');
-   box(x,y,1,2,'#245d70');
-   box(x,y+2,1,4,'#174052');
-   box(x,y+6,1,9+veer,'#123544');
-   box(x,y+15+veer,1,11,'#0c2734');
- }
- const xAt=(offset,p)=>((offset+frame*p)%cycle)-14;
- function stroke(x,lane,len,tone,curve=0){
-   for(let j=0;j<len;j++){
-     const u=x+j;
-     if(u<0||u>=W)continue;
-     const y=surface(u)+lane+Math.round(curve*Math.pow(j/(len-1 || 1),2));
-     if(y<H)box(u,y,1,1,tone);
+ const [calls,visits,bookings,paid]=counts;
+ const active=[5,Math.min(calls,9),Math.min(visits,4),Math.min(bookings,4),Math.min(paid,5)];
+ for(const [g,{kind,seed,lanes}] of groups.entries()){
+  for(let i=0;i<active[g];i++){
+   const id=seed+i*7;
+   const x=(travel+23+(i+.44)*cycle/lanes+rand(id)*14)%cycle-21;
+   const q=(x+21)/cycle;
+   const lane=(rand(id+2)-.5)*(g===3?7:13);
+   const y=32+14*q+lane*(.7+q*.62)
+       +Math.sin((x+rand(id+3)*25)*.105)*(1.1+(g===2?2.3:1.0));
+   // Bright fragments peel away from larger sprites instead of appearing as noise.
+   const heft=g===3?.8:g===4?.56:g===2?.35:rand(id+4)*.52;
+   const life=g===4?q*.75:q;
+   sprite(kind,x,y,heft,life,id);
+   if(g>=2&&q>.22&&q<.82){
+     const dx=8+q*9, dy=(i%2?1:-1)*(g===3?5:3);
+     sprite('drift',x-dx,y+dy,.12,Math.min(.96,q+.25),id+51);
    }
- }
- // Static contrast plus motion: readings do not depend on seeing the animation.
- stroke(xAt(28,1),4,11,'#37788a');
- stroke(xAt(141,1),7,15,'#2a6579');
- for(let i=0;i<Math.min(calls,8);i++){
-   stroke(xAt(13+29*i,pace),3+i%3*3,3+i%2,'#8dc6d1');
- }
- for(let i=0;i<Math.min(visits,4);i++){
-   const x=xAt(50+i*59,pace);
-   stroke(x,7,13,'#5b9eaf',-3);
-   stroke(x,8,13,'#4b8b9f',5);
- }
- for(let i=0;i<Math.min(bookings,5);i++){
-   const x=xAt(22+i*49,pace);
-   stroke(x,13+i%2*5,27,'#2e6479',-3);
-   stroke(x+6,14+i%2*5,18,'#39788b',-3);
- }
- for(let i=0;i<Math.min(paid,4);i++){
-   const x=xAt(83+i*63,pace);
-   stroke(x,6+i%2*11,20,'#5596a7',-2);
-   stroke(x+4,7+i%2*11,12,'#b5e1e6',-2);
+  }
  }
 }
 function render(){river();}
 function motion(){
  const button=$('#motion');button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));
  const run=!paused&&visible&&!document.hidden;
- if(run&&timer===null)timer=setInterval(()=>{frame=(frame+1)%cycle;render()},160);
+ if(run&&timer===null)timer=setInterval(()=>{travel=(travel+(1.35+Math.min(counts[2],4)*.42))%cycle;render()},96);
  if(!run&&timer!==null){clearInterval(timer);timer=null;}
 }
 function sync(){
- canvas.setAttribute('aria-label','Pixel-art water flowing from left to right, with '+counts.map((n,i)=>n+' '+['calls','visits','bookings','paid jobs'][i]).join(', '));
+ canvas.setAttribute('aria-label','Generated pixel sprites flowing from left to right, with '+counts.map((n,i)=>n+' '+['calls','visits','bookings','paid jobs'][i]).join(', '));
  keys.forEach((k,i)=>$('#'+k).textContent=counts[i]);
  document.querySelectorAll('[data-day]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.day===preset)));
  render();
 }
 document.querySelectorAll('[data-add]').forEach(t=>t.onclick=()=>{const i=keys.indexOf(t.dataset.add);counts[i]++;preset='';sync()});
-document.querySelectorAll('[data-day]').forEach(t=>t.onclick=()=>{preset=t.dataset.day;counts=[...days[preset]];frame=0;sync()});
+document.querySelectorAll('[data-day]').forEach(t=>t.onclick=()=>{preset=t.dataset.day;counts=[...days[preset]];travel=0;sync()});
 $('#motion').onclick=()=>{userMotion=true;paused=!paused;motion()};
 reduced.addEventListener('change',e=>{if(!userMotion){paused=e.matches;motion()}});
 document.addEventListener('visibilitychange',motion);
