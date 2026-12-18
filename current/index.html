@@ -9,7 +9,7 @@
 </style>
 <main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.15</span></h1></header>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.16</span></h1></header>
 <section id="demo" aria-label="Adjust demo activity">
 <div class="motionbar"><p class="eyebrow">Fictional activity</p><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
 <div class="legends" aria-label="Demo activity">
@@ -68,7 +68,6 @@ let paused=reduced.matches, visible=false, userMotion=false;
       this.randomState = 26711;
       this.outflow = 0;
       this.collisions = 0;
-      this.seedSalt = 0;
     }
     random() {
       this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
@@ -81,13 +80,13 @@ let paused=reduced.matches, visible=false, userMotion=false;
     }
     makeParticle() {
       const c = this.getConfig(), r = ()=>this.random();
-      const size = 1.4 + r() * 1.05;
+      const size = (5.3 + r() * 6.2) / 4;
       const luminous = r() < c.foam;
       return {
         x: -4-r()*3,
-        y: this.height - 7 - r()*(4+c.turbulence*5),
-        vx: c.speed * (0.77 + r()*0.24),
-        vy: (-4+r()*9) - c.turbulence*r()*17,
+        y: this.height - size,
+        vx: c.speed * (0.77 + r()*0.24) + c.turbulence*10,
+        vy: -c.turbulence*r()*6,
         age: 0,
         life: (this.width+45)/20,
         size, luminous,
@@ -138,12 +137,12 @@ let paused=reduced.matches, visible=false, userMotion=false;
       const turbulence = c.turbulence;
       for (const p of this.particles) {
         p.age += dt;
-        p.vx += ((c.speed-p.vx)*2)*dt;
+        p.vx += ((c.speed-p.vx)*2 + Math.sin(this.time*3.3-p.x*.13+p.shapeRoll*2)*c.turbulence*76)*dt;
         p.vy += (63 + Math.sin(p.x*.17-this.time*5)*c.turbulence*17)*dt;
         p.vy *= Math.pow(.992,dt*60);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        const floor = this.height - .52*p.size;
+        const floor = this.height - p.size;
         if (p.y > floor) {
           p.y = floor;
           if (p.vy > 2) this.collisions++;
@@ -158,9 +157,7 @@ let paused=reduced.matches, visible=false, userMotion=false;
       });
     }
   }
-const W=canvas.width, H=canvas.height;
-const energy=new Float32Array(W*H), light=new Float32Array(W*H), pixels=cx.createImageData(W,H);
-const colors=[[0,0,0],[7,27,39],[12,51,69],[19,76,99],[38,114,139],[66,151,170],[125,197,207],[196,234,233]];
+
 function config(){
  const [calls,visits,bookings,paid]=counts;
  return {discharge:5+Math.min(calls,18)*1.55+Math.min(bookings,6)*7.5,
@@ -169,36 +166,44 @@ function config(){
    foam:.015+Math.min(paid,8)*.087};
 }
 const sim=new RiverSimulation(config);
-sim.resize(W,H);
-sim.reset();
-function render(){
- energy.fill(0);light.fill(0);
- for(const p of sim.particles){
-   const radius=p.size*1.72, r2=radius*radius;
-   for(let y=Math.max(0,Math.floor(p.y-radius));y<Math.min(H,p.y+radius);y++){
-    for(let x=Math.max(0,Math.floor(p.x-radius));x<Math.min(W,p.x+radius);x++){
-     const d2=(p.x-x)**2+(p.y-y)**2;
-     if(d2>=r2)continue;
-     const i=x+y*W, a=(1-d2/r2)**2;
-     energy[i]+=a;
-     if(p.luminous)light[i]+=a;
-    }
-   }
- }
- for(let y=0;y<H;y++) for(let x=0;x<W;x++){
-   const i=x+y*W, e=energy[i], above=y?energy[i-W]:0;
-   let c=0;
-   if(e>.135){
-     c=e>.92?3:e>.35?2:1;
-     if(above<e*.63)c+=1;
-     if((light[i]/e)>.44)c+=above<.19?3:1;
-     if(e>1.3&&above>1.1)c=Math.max(2,c-1);
-   }
-   const j=i*4, rgb=colors[Math.min(7,c)];
-   pixels.data[j]=rgb[0];pixels.data[j+1]=rgb[1];pixels.data[j+2]=rgb[2];pixels.data[j+3]=255;
- }
- cx.putImageData(pixels,0,0);
+function sizeCanvas(){
+ const rect=canvas.getBoundingClientRect();
+ const w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
+ if(canvas.width===w&&canvas.height===h&&sim.width===w/2&&sim.height===h/2)return;
+ canvas.width=w;canvas.height=h;
+ sim.resize(w/2,h/2);sim.reset();render();
 }
+// Fire Lab's mixed particle silhouettes, rasterized one sprite at a time.
+function drawSprite(p){
+ const radius=p.size*2, cx0=Math.round(p.x*2),cy=Math.min(Math.round(p.y*2),Math.floor(canvas.height-radius));
+ const shape=p.shapeRoll<.31?'circle':p.shapeRoll<.65?'diamond':'square';
+ const palette=p.luminous?['#77c5d5','#a4e0e7','#caf0ec']:['#155171','#237ca0','#3ea4bb'];
+ const age=Math.min(1,p.age/p.life);
+ const level=Math.floor(p.heatRoll*palette.length);
+ cx.fillStyle=palette[Math.max(0,level-(age>.64?1:0))];
+ cx.globalAlpha=age>.8?.64:age>.45?.78:.94;
+ if(shape==='square'){
+   const size=Math.round(radius*2);
+   cx.fillRect(Math.round(cx0-size/2),Math.round(cy-size/2),size,size);
+ }else{
+   const n=Math.ceil(radius);
+   for(let y=-n;y<n;y++){
+     const height=Math.abs(y+.5);
+     if(height>=radius)continue;
+     const dx=shape==='circle'?Math.sqrt(radius*radius-height*height):radius-height;
+     const half=Math.max(.5,dx);
+     const lo=Math.round(cx0-half), hi=Math.round(cx0+half);
+     cx.fillRect(lo,cy+y,Math.max(1,hi-lo),1);
+   }
+ }
+}
+function render(){
+ cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,canvas.width,canvas.height);
+ for(const p of sim.particles)drawSprite(p);
+ cx.globalAlpha=1;
+}
+sizeCanvas();
+new ResizeObserver(sizeCanvas).observe(canvas);
 function motion(){
  const button=$('#motion');button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));
  const run=!paused&&visible&&!document.hidden;
