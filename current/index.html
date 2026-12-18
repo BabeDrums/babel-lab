@@ -13,9 +13,9 @@
 </head>
 <body><main class="lab-shell current">
 <a class="back" href="../" aria-label="Back to Babel Lab"><span aria-hidden="true">‹</span></a>
-<header class="lab-header"><h1>The Current <span class="specimen-version">v0.4</span></h1><p>DRIVE experiment · Fictional activity</p></header>
+<header class="lab-header"><h1>The Current <span class="specimen-version">v0.5</span></h1><p>DRIVE experiment · Fictional activity</p></header>
 <section class="instrument" aria-label="Activity waveform">
-<header><span>Oscillator</span><span class="stamp" id="stamp">Day 01</span></header>
+<header><span id="studyTitle">Phase braid</span><span class="stamp" id="stamp">Day 01</span></header>
 <canvas id="wave" aria-hidden="true"></canvas>
 
 </section>
@@ -26,13 +26,14 @@
 </div>
 <div class="controls">
 <h2>Try an activity</h2>
+<div class="actions"><label class="sr" for="study">Visual study</label><select id="study"><option value="braid">Phase braid</option><option value="orbit">Harmonograph</option><option value="single">Single wave (v0.4)</option></select></div>
 <div class="actions" id="acts"><button data-add="call">+ Call</button><button data-add="visit">+ Visit</button><button data-add="booking">+ Booking</button><button data-add="paid">+ Paid job</button></div>
 <div class="actions">
 <label class="sr" for="scenario">Load example</label>
 <select id="scenario"><option value="mix">Mixed day</option><option value="empty">Blank start</option><option value="busy">Busy, no bookings</option><option value="year">Year in, quiet day</option><option value="hot">Several recent wins</option></select>
 <button id="next">Next day</button><button id="motion" aria-pressed="false">Pause motion</button>
 </div>
-<p class="hint">Calls bring the crests closer together. Visits thicken the trace and speed it up. Bookings raise the wave evenly; paid jobs brighten its icy halo. Advancing the day cools the wave without erasing totals.</p>
+<p class="hint">Bookings add voices that fade as they cool down. Calls change the spacing or shape; visits drive speed and weight. Paid jobs brighten the halo. Advancing the day cools the wave without erasing totals.</p>
 </div>
 </main>
 <script>
@@ -48,12 +49,12 @@ const presets={
 };
 const soften=(n,k)=>1-Math.exp(-n/k);
 const decay=(ages,half,limit)=>ages.reduce((n,a)=>n+(a<limit?2**(-a/half)*(1-a/limit):0),0);
-let model, day, frame=0, last=0, phase=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
+let model, day, study='braid', frame=0, last=0, phase=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, size=[0,0], cache;
 function metrics(m){
  const calls=m.reps.filter(rep=>rep==='call').length, visits=m.reps.length-calls;
  const closeness=calls/(calls+7), weight=visits/(visits+4);
  return {
-  lift:soften(decay(m.bookAges,2.2,7),3),
+  lift:soften(decay(m.bookAges,2.2,7),3), voices:decay(m.bookAges,2.2,7), calls,
   glow:soften(decay(m.paidAges,4,12),2.7),
   base:soften(Math.log1p(m.booked+m.paid),5),
   cycles:1.55+closeness*2.15, weight,
@@ -62,12 +63,12 @@ function metrics(m){
 }
 function seed(key){const [booked,paid,reps,bookAges,paidAges]=presets[key];day=key==='year'?365:1;model={booked,paid,reps:[...reps],bookAges:[...bookAges],paidAges:[...paidAges]};show()}
 function show(){cache=metrics(model);$('stamp').textContent='Day '+String(day).padStart(2,'0');$('reps').textContent=model.reps.length;$('bookings').textContent=model.booked.toLocaleString();$('paid').textContent=model.paid.toLocaleString();paint(phase)}
-function geometry(m,w,h,t=0,p=metrics(m)){
+function geometry(m,w,h,t=0,p=metrics(m),offset=0,detune=0){
  const points=new Uint16Array(w);
  const height=h*(.020+.058*p.base+.165*p.lift);
  const center=(h-1)/2;
  for(let x=0;x<w;x++){
-  const theta=2*Math.PI*p.cycles*(x/(w-1)-.5)-t;
+  const theta=2*Math.PI*(p.cycles+detune)*(x/(w-1)-.5)-t+offset;
   points[x]=Math.round(center-height*Math.sin(theta));
  }
  return points;
@@ -77,6 +78,7 @@ function paint(t){
  const [w,h]=size;if(!w||!h)return;
  const p=cache, points=geometry(model,w,h,t,p);
  ctx.fillStyle='#09090b';ctx.fillRect(0,0,w,h);
+ if(study==='orbit'){drawOrbit(w,h,t,p);return}
  const beam=p.weight*1.55;
  const widths=[5,3,1].map(n=>Math.round(n+p.glow*2+beam));
  const colors=[
@@ -84,15 +86,42 @@ function paint(t){
   'rgba(51,133,239,'+(.075+p.glow*.26+p.weight*.06)+')',
   'rgba(100,197,255,'+(.22+p.glow*.34+p.weight*.18)+')'
  ];
- function line(color,n){
+ function line(color,n,trace=points){
   ctx.fillStyle=color;
   for(let x=0;x<w;x++){
-   const a=points[x],b=points[Math.max(0,x-1)];
+   const a=trace[x],b=trace[Math.max(0,x-1)];
    ctx.fillRect(x,Math.min(a,b)-n,1,Math.abs(a-b)+1+2*n);
   }
  }
+ if(study==='braid')for(const voice of [-2,-1,1,2]){
+  const strength=voiceLevel(p,voice);if(strength<.025)continue;
+  const d=voice*(.29+.07*Math.cos(t));
+  const trace=geometry(model,w,h,t,p,voice*(.63+.16*Math.sin(t)),d);
+  line('rgba(26,120,237,'+(strength*(.17+.13*p.glow))+')',2,trace);
+  line('rgba(117,203,255,'+(strength*(.58+.23*p.glow))+')',0,trace);
+ }
  widths.forEach((n,i)=>line(colors[i],n));
  line('rgba(183,229,255,'+(.56+p.glow*.27+p.weight*.12)+')',Math.floor(beam));
+}
+function voiceLevel(p,voice){return Math.max(0,Math.min(1,Math.abs(voice)===1?p.voices*1.5:(p.voices-1.13)*.83))}
+function drawOrbit(w,h,t,p){
+ const cx=(w-1)/2, cy=(h-1)/2, rX=w*(.23+.09*p.lift+.045*p.base),rY=h*(.23+.10*p.lift+.045*p.base);
+ const modes=[[1,1],[2,1],[3,2],[4,3],[5,4]], [nx,ny]=modes[Math.min(4,Math.floor((p.calls+2)/3))];
+ for(const voice of [-2,-1,2,1,0]){
+  const strength=voice===0?1:voiceLevel(p,voice);if(strength<.025)continue;
+  const path=new Path2D();
+  for(let j=0;j<=440;j++){
+   const a=2*Math.PI*j/440, drift=.38*Math.sin(t), off=voice*.24;
+   const x=cx+rX*Math.sin(nx*a+.35+t+off+.42*(p.calls/(p.calls+5)));
+   const y=cy+rY*Math.sin(ny*a+.44+t+drift-off);
+   if(j===0)path.moveTo(x,y);else path.lineTo(x,y)
+  }
+  ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(32,131,245,'+(strength*(.12+.22*p.glow))+')';
+  ctx.lineWidth=voice===0?4+5*p.glow:2.5+3*p.glow;ctx.stroke(path);
+  ctx.lineWidth=voice===0?1.1+p.weight:.65;
+  ctx.strokeStyle='rgba(151,219,255,'+(strength*(voice===0?.84:.49))+')';ctx.stroke(path);
+ }
 }
 function resize(){
  const box=canvas.getBoundingClientRect();
@@ -116,6 +145,7 @@ $('acts').addEventListener('click',e=>{
 });
 $('next').onclick=()=>{day++;model.reps=[];model.bookAges=model.bookAges.map(a=>a+1).filter(a=>a<7);model.paidAges=model.paidAges.map(a=>a+1).filter(a=>a<12);show()};
 $('scenario').onchange=e=>seed(e.target.value);
+$('study').onchange=e=>{study=e.target.value;$('studyTitle').textContent=e.target.selectedOptions[0].textContent;paint(phase)};
 $('motion').onclick=()=>{paused=!paused;button();if(paused){cancelAnimationFrame(frame);frame=0;paint(phase)}else start()};
 new ResizeObserver(resize).observe(canvas);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()}).observe(canvas);
