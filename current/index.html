@@ -1,32 +1,33 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101112">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>The Current · Lab</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101112;color:#faf6ee;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:660px;margin:auto;padding:24px 16px 36px}a{color:#adb5ba;text-decoration:none}header{margin:24px 0 18px}h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.06em;line-height:1.1;margin:0}h1 span{font:12px ui-monospace,monospace;color:#adb5ba;margin-left:9px;letter-spacing:0}.eyebrow,.framecap{font:10px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#adb5ba}.eyebrow{margin:0 0 8px}.controls,.presets{display:grid;gap:6px}.controls,.presets{grid-template-columns:repeat(4,minmax(0,1fr))}button{font:inherit;font-size:13px;font-weight:650;color:#ece9e1;background:#17191b;border:1px solid #373b3f;border-radius:7px;min-height:44px;padding:6px 3px;cursor:pointer}button:hover{background:#212528}button:focus-visible,a:focus-visible{outline:2px solid #f4c680;outline-offset:2px}button[aria-selected=true],button[aria-pressed=true]{background:#252a2d;border-color:#78828a;color:#fff}.frame{border:1px solid #373b3f;background:#0d0f12;border-radius:9px;overflow:hidden}.screen{position:relative;isolation:isolate}.screen::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 24px #05070a40}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:2/1}.framefoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-top:1px solid #303437}.framefoot button{min-height:44px;padding:0 9px;border-color:transparent;background:transparent}.legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 16px}.legend{display:flex;min-width:0;flex-direction:column;border-left:1px solid #404447;padding-left:8px}.legend strong{font:19px ui-monospace,monospace}.legend span{font:12px/1.35 system-ui,sans-serif;color:#adb5ba}.actions{display:grid;gap:10px}p#desc{margin:0 0 16px;font-size:13px;color:#bbc0c2}.sub{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#adb5ba;text-transform:uppercase;margin:10px 0 0}@media(max-width:345px){main{padding-inline:12px}button{font-size:12px}.legend span{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#faf6ee;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:660px;margin:auto;padding:24px 16px 36px}a{color:#adb5ba;text-decoration:none}header{margin:24px 0 18px}h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.06em;line-height:1.1;margin:0}h1 span{font:12px ui-monospace,monospace;color:#adb5ba;margin-left:9px;letter-spacing:0}.eyebrow,.framecap{font:10px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#adb5ba}.eyebrow{margin:0 0 8px}.controls,.presets{display:grid;gap:6px}.controls,.presets{grid-template-columns:repeat(4,minmax(0,1fr))}button{font:inherit;font-size:13px;font-weight:650;color:#ece9e1;background:#17191b;border:1px solid #373b3f;border-radius:7px;min-height:44px;padding:6px 3px;cursor:pointer}button:hover{background:#212528}button:focus-visible,a:focus-visible{outline:2px solid #f4c680;outline-offset:2px}button[aria-selected=true],button[aria-pressed=true]{background:#252a2d;border-color:#78828a;color:#fff}.motionbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}.motionbar button{padding:0 12px}.water{display:block;width:100%;margin:0;min-height:142px;height:clamp(142px,36vw,232px)}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.lead{min-block-size:calc(100svh - 16px);display:flex;flex-direction:column}.reveal{margin-top:auto;align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;font-size:13px}#demo{padding-bottom:16px}#water{scroll-margin-block-end:0}.legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 16px}.legend{display:flex;min-width:0;flex-direction:column;border-left:1px solid #404447;padding-left:8px}.legend strong{font:19px ui-monospace,monospace}.legend span{font:12px/1.35 system-ui,sans-serif;color:#adb5ba}.actions{display:grid;gap:10px}p#desc{margin:0 0 16px;font-size:13px;color:#bbc0c2}.sub{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#adb5ba;text-transform:uppercase;margin:10px 0 0}@media(max-width:345px){main{padding-inline:12px}button{font-size:12px}.legend span{font-size:11px}}
 </style>
-<main>
+<main class="lead">
 <a href="../">‹ Babel Lab</a>
-<header><p class="eyebrow">DRIVE experiment / fictional activity</p><h1>The Current<span>v0.12</span></h1></header>
-<section aria-label="River">
-<div class="frame"><div class="screen"><canvas width="200" height="100" role="img" aria-label="River, pixel art"></canvas></div>
-<div class="framefoot"><span class="framecap" id="caption">River</span><button type="button" id="motion" aria-pressed="false">Pause motion</button></div></div>
+<header><p class="eyebrow">DRIVE experiment</p><h1>The Current<span>v0.13</span></h1></header>
+<section id="demo" aria-label="Adjust demo activity">
+<div class="motionbar"><p class="eyebrow">Fictional activity</p><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
 <div class="legends" aria-label="Demo activity">
 <div class="legend"><strong id="calls">0</strong><span>Calls</span></div>
 <div class="legend"><strong id="visits">0</strong><span>Visits</span></div>
 <div class="legend"><strong id="bookings">0</strong><span>Bookings</span></div>
 <div class="legend"><strong id="paid">0</strong><span>Paid jobs</span></div>
 </div>
-<p id="desc">Calls add glints. Visits leave wakes. Bookings strengthen the current. Paid jobs leave a longer shimmer.</p>
-</section>
+<p id="desc">Calls flicker. Visits send wakes. Bookings quicken the flow. Paid jobs leave a longer shimmer.</p>
 <div class="actions">
 <div class="controls" aria-label="Add demo activity"><button data-add="calls">+ Call</button><button data-add="visits">+ Visit</button><button data-add="bookings">+ Booking</button><button data-add="paid">+ Paid job</button></div>
 <p class="sub">Try a day</p>
 <div class="presets" aria-label="Demo days"><button data-day="quiet">Quiet</button><button data-day="reps">All reps</button><button data-day="mixed" aria-pressed="true">Mixed</button><button data-day="wins">Big day</button></div>
 </div>
+</section>
+<a class="reveal" href="#water">Water ↓</a>
 </main>
+<footer id="water" class="water" aria-label="Water"><canvas width="240" height="76" role="img" aria-label="Pixel-art water"></canvas></footer>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'), cx=canvas.getContext('2d',{alpha:false});
@@ -38,74 +39,64 @@ let counts=[...days.mixed], preset='mixed', frame=0, timer=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches, visible=false, userMotion=false;
 function box(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
-function poly(points,c){ // Raster edges without anti-aliasing.
-  const y0=Math.min(...points.map(p=>p[1])), y1=Math.max(...points.map(p=>p[1]));
-  for(let y=y0;y<y1;y++){let hits=[];for(let i=0;i<points.length;i++){const [a,b]=points[i],[c,d]=points[(i+1)%points.length];if((b<=y+.5&&d>y+.5)||(d<=y+.5&&b>y+.5))hits.push(a+((y+.5-b)*(c-a))/(d-b));}hits.sort((a,b)=>a-b);for(let i=0;i+1<hits.length;i+=2){const left=Math.ceil(hits[i]); box(left,y,Math.max(0,Math.ceil(hits[i+1])-left),1,c);}}
-}
-function hash(i){return (((i*137+167)*(i+23)*47)%997)/997}
-function tree(x,y,s,c){
-  for(let j=0;j<3;j++)poly([[x,y+j*s*.35].map(Math.round),[x-s*.55-j,y+s*.65+j*s*.35].map(Math.round),[x+s*.55+j,y+s*.65+j*s*.35].map(Math.round)],c);
-  box(x-1,y+s,3,6,c);
-}
+const W=canvas.width, H=canvas.height;
+const cycle=W+28;
 function river(){
- const [calls,visits,b,p]=counts;
- const width=7;
- box(0,0,200,100,'#172829');box(0,76,200,24,'#192d2c');
- const path=[[0,30],[23,25],[49,28],[66,40],[82,58],[101,67],[123,64],[144,49],[165,40],[187,46],[200,56]];
- function center(x){
-  for(let i=1;i<path.length;i++)if(x<=path[i][0]){const [x0,y0]=path[i-1],[x1,y1]=path[i],u=(x-x0)/(x1-x0);return y0+(y1-y0)*(u*u*(3-2*u));}
-  return path[path.length-1][1];
+ const [calls,visits,bookings,paid]=counts;
+ const pace=1+Math.min(bookings,4);
+ box(0,0,W,H,'#000000');
+ function surface(x){
+   return Math.round(17 + 20 * (1-Math.exp(-x/66)) + 2*Math.sin(x/12-frame*Math.PI*2/cycle));
  }
- function ribbon(w,offset,color){
-  for(let x=0;x<200;x++){const y=center(x)+offset;box(x,y-w,1,2*w+1,color);}
+ // One body of water, with stepped bands and a visible edge against black.
+ for(let x=0;x<W;x++){
+   const y=surface(x), veer=Math.floor(2*Math.sin(x/21-frame*Math.PI*4/cycle));
+   box(x,y,1,H-y,'#07161e');
+   box(x,y,1,2,'#245d70');
+   box(x,y+2,1,4,'#174052');
+   box(x,y+6,1,9+veer,'#123544');
+   box(x,y+15+veer,1,11,'#0c2734');
  }
- for(let i=0;i<105;i++){
-  const x=Math.floor(hash(i+207)*200), y=Math.floor(hash(i+388)*100);
-  if(Math.abs(y-center(x))<width+7)continue;
-  box(x,y,3+i%5,1,['#223534','#29413c','#324841'][i%3]);
-  if(i%5===0)box(x+2,y+1,3,1,'#253c35');
+ const xAt=(offset,p)=>((offset+frame*p)%cycle)-14;
+ function stroke(x,lane,len,tone,curve=0){
+   for(let j=0;j<len;j++){
+     const u=x+j;
+     if(u<0||u>=W)continue;
+     const y=surface(u)+lane+Math.round(curve*Math.pow(j/(len-1 || 1),2));
+     if(y<H)box(u,y,1,1,tone);
+   }
  }
- ribbon(width+5,3,'#102022');ribbon(width+4,0,'#567167');ribbon(width+2,0,'#2c5b60');
- ribbon(width,0,'#235a6d');ribbon(Math.max(1,width-2),0,'#317c92');
- for(let i=0;i<10;i++){const x=9+Math.floor(hash(i+50)*180),side=i%2?-1:1,y=center(x)+side*(width+3);box(x,y,4+i%3,2,'#617a72');box(x+1,y+2,5,2,'#344e4c');}
- // All activity paints inside the same seven-pixel channel.
- const pace=1+Math.min(b,4);
- const xAt=(lead,speed)=>((lead+frame*speed+212)%212)-6;
- const wet=(x,offset,c)=>{if(x>=0&&x<200)box(x,center(x)+offset,1,1,c)};
- function run(x,offset,length,c){for(let j=0;j<length;j++)wet(x+j,offset,c)}
- if(b){
-   const tone=['#3c8ea3','#4198aa','#479faf','#4aa5b5'][Math.min(4,b)-1];
-   ribbon(1,0,tone);
-   for(let i=0;i<3;i++)run(xAt(27+i*70,pace),0,9,'#61b2c0');
- }
- run(xAt(37,1),-1,3,'#61a4b6');
- for(let i=0;i<Math.min(calls,9);i++){
-   run(xAt(12+i*23,pace),i%2===0?-3:3,i%2===0?2:3,'#a1d8df');
+ // Static contrast plus motion: readings do not depend on seeing the animation.
+ stroke(xAt(28,1),4,11,'#37788a');
+ stroke(xAt(141,1),7,15,'#2a6579');
+ for(let i=0;i<Math.min(calls,8);i++){
+   stroke(xAt(13+29*i,pace),3+i%3*3,3+i%2,'#8dc6d1');
  }
  for(let i=0;i<Math.min(visits,4);i++){
-   const x=xAt(65+i*49,pace);
-   for(let j=0;j<6;j++){
-     const k=1+Math.floor((5-j)/2);
-     wet(x+j,k,'#6ab7c8');wet(x+j,-k,'#6ab7c8');
-   }
-   wet(x+6,0,'#a3dade');
+   const x=xAt(50+i*59,pace);
+   stroke(x,7,13,'#5b9eaf',-3);
+   stroke(x,8,13,'#4b8b9f',5);
  }
- for(let i=0;i<Math.min(p,4);i++){
-   const lead=xAt(91+i*46,pace), length=9+Math.min(p,4)*2, lane=i%2===0?2:-2;
-   run(lead,lane,length,'#76bac4');
-   run(lead+2,lane,length-4,'#c9eff0');
-   run(lead+4,lane+1,length-8,'#8dc8d0');
+ for(let i=0;i<Math.min(bookings,5);i++){
+   const x=xAt(22+i*49,pace);
+   stroke(x,13+i%2*5,27,'#2e6479',-3);
+   stroke(x+6,14+i%2*5,18,'#39788b',-3);
+ }
+ for(let i=0;i<Math.min(paid,4);i++){
+   const x=xAt(83+i*63,pace);
+   stroke(x,6+i%2*11,20,'#5596a7',-2);
+   stroke(x+4,7+i%2*11,12,'#b5e1e6',-2);
  }
 }
 function render(){river();}
 function motion(){
  const button=$('#motion');button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));
  const run=!paused&&visible&&!document.hidden;
- if(run&&timer===null)timer=setInterval(()=>{frame=(frame+1)%212;render()},160);
+ if(run&&timer===null)timer=setInterval(()=>{frame=(frame+1)%cycle;render()},160);
  if(!run&&timer!==null){clearInterval(timer);timer=null;}
 }
 function sync(){
- canvas.setAttribute('aria-label','Pixel-art river with '+counts.map((n,i)=>n+' '+['calls','visits','bookings','paid jobs'][i]).join(', '));
+ canvas.setAttribute('aria-label','Pixel-art water flowing from left to right, with '+counts.map((n,i)=>n+' '+['calls','visits','bookings','paid jobs'][i]).join(', '));
  keys.forEach((k,i)=>$('#'+k).textContent=counts[i]);
  document.querySelectorAll('[data-day]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.day===preset)));
  render();
